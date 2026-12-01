@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CampusGuide.Views.Admin.AdminDashboardPage"
+             Title="Admin Dashboard"
+             BackgroundColor="{AppThemeBinding Light=#F5F7F8, Dark=#121212}">
+
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="*">
+
+        <!-- Header with User Info and Logout -->
+        <Border Grid.Row="0"
+                BackgroundColor="{AppThemeBinding Light=#0066CC, Dark=#1A4A7F}"
+                Padding="16,12">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{Binding CurrentUserName, StringFormat='Welcome, {0}'}"
+                           FontSize="18"
+                           FontAttributes="Bold"
+                           TextColor="White"/>
+                    <Label Text="{Binding CurrentUserRole, StringFormat='Role: {0}'}"
+                           FontSize="12"
+                           TextColor="#E8F0FF"
+                           FontAttributes="Bold"/>
+                </VerticalStackLayout>
+
+                <Button Grid.Column="1"
+                        Grid.Row="0"
+                        Grid.RowSpan="2"
+                        Command="{Binding LogoutCommand}"
+                        Text="Logout"
+                        BackgroundColor="Transparent"
+                        TextColor="White"
+                        FontSize="12"
+                        Padding="12,8"
+                        CornerRadius="6"
+                        BorderWidth="1"
+                        BorderColor="White"/>
+            </Grid>
+        </Border>
+
+        <!-- Main Content -->
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16" Spacing="16">
+
+                <!-- Statistics Cards -->
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Statistics" 
+                           FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#000000, Dark=#FFFFFF}"/>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <!-- Total Locations Card -->
+                        <Border Grid.Column="0"
+                                BackgroundColor="{AppThemeBinding Light=#E3F2FD, Dark=#1E3A5F}"
+                                Stroke="{AppThemeBinding Light=#BBDEFB, Dark=#2A4A7F}"
+                                StrokeThickness="1"
+                                Padding="16"
+                                StrokeShape="RoundRectangle 12">
+                            <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                                <Label Text="📍" FontSize="32" HorizontalOptions="Center"/>
+                                <Label Text="{Binding TotalLocations}" 
+                                       FontSize="24"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#0066CC, Dark=#6BB6FF}"
+                                       HorizontalOptions="Center"/>
+                                <Label Text="Locations" 
+                                       FontSize="12"
+                                       TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}"
+                                       HorizontalOptions="Center"/>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Total Events Card -->
+                        <Border Grid.Column="1"
+                                BackgroundColor="{AppThemeBinding Light=#F3E5F5, Dark=#3A1F5F}"
+                                Stroke="{AppThemeBinding Light=#E1BEE7, Dark=#4A2F7F}"
+                                StrokeThickness="1"
+                                Padding="16"
+                                StrokeShape="RoundRectangle 12">
+                            <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                                <Label Text="📅" FontSize="32" HorizontalOptions="Center"/>
+                                <Label Text="{Binding TotalEvents}" 
+                                       FontSize="24"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#7B1FA2, Dark=#CE93D8}"
+                                       HorizontalOptions="Center"/>
+                                <Label Text="Events" 
+                                       FontSize="12"
+                                       TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}"
+                                       HorizontalOptions="Center"/>
+                            </VerticalStackLayout>
+                        </Border>
+                    </Grid>
+
+                    <!-- Total Notifications Card -->
+                    <Border BackgroundColor="{AppThemeBinding Light=#FFF3E0, Dark=#5F3A1F}"
+                            Stroke="{AppThemeBinding Light=#FFE0B2, Dark=#7F4A2F}"
+                            StrokeThickness="1"
+                            Padding="16"
+                            StrokeShape="RoundRectangle 12">
+                        <VerticalStackLayout Spacing="8" HorizontalOptions="Start" Orientation="Horizontal">
+                            <Label Text="🔔" FontSize="32" VerticalOptions="Center"/>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding TotalNotifications}" 
+                                       FontSize="20"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#E65100, Dark=#FFB74D}"/>
+                                <Label Text="Notifications" 
+                                       FontSize="12"
+                                       TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}"/>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <!-- Management Options -->
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Management" 
+                           FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#000000, Dark=#FFFFFF}"/>
+
+                    <Button Command="{Binding ManageLocationsCommand}"
+                            Text="🏢 Manage Locations"
+                            BackgroundColor="{AppThemeBinding Light=#0066CC, Dark=#1A4A7F}"
+                            TextColor="White"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            Padding="16,12"
+                            CornerRadius="8"/>
+
+                    <Button Command="{Binding ManageEventsCommand}"
+                            Text="📅 Manage Events"
+                            BackgroundColor="{AppThemeBinding Light=#7B1FA2, Dark=#4A2F7F}"
+                            TextColor="White"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            Padding="16,12"
+                            CornerRadius="8"/>
+
+                    <Button Command="{Binding ManageFavoritesCommand}"
+                            Text="❤️ Manage Favorites"
+                            BackgroundColor="{AppThemeBinding Light=#D32F2F, Dark=#B71C1C}"
+                            TextColor="White"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            Padding="16,12"
+                            CornerRadius="8"/>
+                </VerticalStackLayout>
+
+                <!-- Refresh Button -->
+                <Button Command="{Binding RefreshCommand}"
+                        Text="🔄 Refresh Data"
+                        BackgroundColor="Transparent"
+                        TextColor="{AppThemeBinding Light=#0066CC, Dark=#6BB6FF}"
+                        FontSize="12"
+                        Padding="0,8"
+                        BorderWidth="1"
+                        BorderColor="{AppThemeBinding Light=#0066CC, Dark=#6BB6FF}"
+                        CornerRadius="6"/>
+
+                <!-- Loading Indicator -->
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{AppThemeBinding Light=#0066CC, Dark=#6BB6FF}"/>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

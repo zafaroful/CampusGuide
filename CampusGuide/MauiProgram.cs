@@ -5,6 +5,7 @@ using CampusGuide.Services;
 using CampusGuide.ViewModels;
 using CampusGuide.ViewModels.Map;
 using CampusGuide.ViewModels.Search;
+using CampusGuide.ViewModels.Admin;
 using CampusGuide.Views.Home;
 using CampusGuide.Views.Map;
 using CampusGuide.Views.Search;
@@ -12,6 +13,8 @@ using CampusGuide.Views.Notifications;
 using CampusGuide.Views.Favorites;
 using CampusGuide.Views.Events;
 using CampusGuide.Views;
+using CampusGuide.Views.Auth;
+using CampusGuide.Views.Admin;
 
 namespace CampusGuide
 {
@@ -45,6 +48,10 @@ namespace CampusGuide
             builder.Services.AddSingleton<INotificationService, NotificationService>();
             builder.Services.AddSingleton<FirestoreDataSeeder>();
 
+            // Register Authentication & Authorization Services
+            builder.Services.AddSingleton<IAuthenticationService, FirebaseAuthenticationService>();
+            builder.Services.AddSingleton<IAuthorizationService, AuthorizationService>();
+
             // Register ViewModels
             builder.Services.AddSingleton<HomeViewModel>();
             builder.Services.AddSingleton<CampusMapViewModel>();
@@ -53,6 +60,11 @@ namespace CampusGuide
             builder.Services.AddSingleton<FavoritesViewModel>();
             builder.Services.AddSingleton<EventsViewModel>();
             builder.Services.AddSingleton<FloorPlanViewModel>();
+            builder.Services.AddSingleton<LoginViewModel>();
+            builder.Services.AddSingleton<AdminDashboardViewModel>();
+            builder.Services.AddSingleton<LocationManagementViewModel>();
+            builder.Services.AddSingleton<EventManagementViewModel>();
+            builder.Services.AddSingleton<FavoritesManagementViewModel>();
 
             // Register Pages
             builder.Services.AddSingleton<HomePage>();
@@ -65,8 +77,11 @@ namespace CampusGuide
             builder.Services.AddSingleton<EventDetailsPage>();
             builder.Services.AddSingleton<FloorPlanPage>();
             builder.Services.AddSingleton<AboutPage>();
-            builder.Services.AddSingleton<EventDetailsPage>();
-            builder.Services.AddSingleton<FloorPlanPage>();
+            builder.Services.AddSingleton<LoginPage>();
+            builder.Services.AddSingleton<AdminDashboardPage>();
+            builder.Services.AddSingleton<LocationManagementPage>();
+            builder.Services.AddSingleton<EventManagementPage>();
+            builder.Services.AddSingleton<FavoritesManagementPage>();
 
             var mauiApp = builder.Build();
 

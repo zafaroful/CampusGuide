@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CampusGuide.Views.Auth.LoginPage"
+             Title="CampusGuide Login"
+             BackgroundColor="{AppThemeBinding Light=#F5F7F8, Dark=#121212}"
+             NavigationPage.HasNavigationBar="False">
+
+    <Grid RowDefinitions="*" ColumnDefinitions="*" Padding="20" RowSpacing="20">
+        <ScrollView>
+            <VerticalStackLayout Spacing="20" VerticalOptions="Center">
+                <!-- Logo/Title -->
+                <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                    <Label Text="CampusGuide"
+                           FontSize="36"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#0066CC, Dark=#6BB6FF}"
+                           HorizontalTextAlignment="Center"
+                           SemanticProperties.HeadingLevel="Level1"/>
+                    <Label Text="Campus Navigation System"
+                           FontSize="14"
+                           TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}"
+                           HorizontalTextAlignment="Center"/>
+                </VerticalStackLayout>
+
+                <!-- Login/Register Form Container -->
+                <Border BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1F22}"
+                        Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#3A3D42}"
+                        StrokeThickness="1"
+                        Padding="24"
+                        StrokeShape="RoundRectangle 16">
+                    <VerticalStackLayout Spacing="16" x:Name="FormContainer">
+
+                        <!-- Mode Indicator -->
+                        <Label x:Name="ModeLabel"
+                               FontSize="18"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light=#000000, Dark=#FFFFFF}"
+                               HorizontalTextAlignment="Center"/>
+
+                        <!-- Email Input -->
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Email" FontAttributes="Bold" FontSize="12"/>
+                            <Entry x:Name="EmailEntry"
+                                   Text="{Binding Email}"
+                                   Placeholder="Enter your email"
+                                   Keyboard="Email"
+                                   PlaceholderColor="{AppThemeBinding Light=#CCCCCC, Dark=#666666}"/>
+                        </VerticalStackLayout>
+
+                        <!-- Full Name Input (Register only) -->
+                        <VerticalStackLayout Spacing="6" x:Name="NameContainer" IsVisible="False">
+                            <Label Text="Full Name" FontAttributes="Bold" FontSize="12"/>
+                            <Entry x:Name="NameEntry"
+                                   Text="{Binding FullName}"
+                                   Placeholder="Enter your full name"
+                                   PlaceholderColor="{AppThemeBinding Light=#CCCCCC, Dark=#666666}"/>
+                        </VerticalStackLayout>
+
+                        <!-- Password Input -->
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Password" FontAttributes="Bold" FontSize="12"/>
+                            <Entry x:Name="PasswordEntry"
+                                   Text="{Binding Password}"
+                                   Placeholder="Enter your password"
+                                   IsPassword="True"
+                                   PlaceholderColor="{AppThemeBinding Light=#CCCCCC, Dark=#666666}"/>
+                        </VerticalStackLayout>
+
+                        <!-- Role Selection (Register only) -->
+                        <VerticalStackLayout Spacing="6" x:Name="RoleContainer" IsVisible="False">
+                            <Label Text="User Type" FontAttributes="Bold" FontSize="12"/>
+                            <Picker x:Name="RolePicker"
+                                    SelectedItem="{Binding SelectedRole}"
+                                    Title="Select user type">
+                                <Picker.ItemsSource>
+                                    <x:Array Type="{x:Type x:String}">
+                                        <x:String>student</x:String>
+                                        <x:String>lecturer</x:String>
+                                        <x:String>visitor</x:String>
+                                    </x:Array>
+                                </Picker.ItemsSource>
+                            </Picker>
+                        </VerticalStackLayout>
+
+                        <!-- Error Message -->
+                        <Label x:Name="ErrorLabel"
+                               Text="{Binding ErrorMessage}"
+                               TextColor="#D32F2F"
+                               FontSize="12"
+                               IsVisible="{Binding ErrorMessage, Converter={StaticResource NotNullOrEmptyConverter}}"
+                               LineBreakMode="WordWrap"/>
+
+                        <!-- Login/Register Button -->
+                        <Button x:Name="ActionButton"
+                                Command="{Binding LoginCommand}"
+                                CornerRadius="8"
+                                FontSize="16"
+                                FontAttributes="Bold"
+                                Padding="16,12"
+                                BackgroundColor="{AppThemeBinding Light=#0066CC, Dark=#6BB6FF}"
+                                TextColor="White"
+                                IsEnabled="{Binding IsBusy, Converter={StaticResource NegativeConverter}}"/>
+
+                        <!-- Toggle Button -->
+                        <Button x:Name="ToggleButton"
+                                Command="{Binding ToggleModeCommand}"
+                                BackgroundColor="Transparent"
+                                TextColor="{AppThemeBinding Light=#0066CC, Dark=#6BB6FF}"
+                                FontSize="14"
+                                Padding="0,8"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Loading Indicator -->
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{AppThemeBinding Light=#0066CC, Dark=#6BB6FF}"/>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

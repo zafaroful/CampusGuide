@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CampusGuide.Views.Admin.EventManagementPage"
+             Title="Manage Events"
+             BackgroundColor="{AppThemeBinding Light=#F5F7F8, Dark=#121212}">
+
+    <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*">
+
+        <!-- Header -->
+        <Border Grid.Row="0"
+                BackgroundColor="{AppThemeBinding Light=#7B1FA2, Dark=#4A2F7F}"
+                Padding="16,12">
+            <Label Text="📅 Event Management"
+                   FontSize="18"
+                   FontAttributes="Bold"
+                   TextColor="White"/>
+        </Border>
+
+        <!-- Main Content -->
+        <Grid Grid.Row="1" RowDefinitions="*,Auto" ColumnDefinitions="*">
+            <!-- Events List or Edit Form -->
+            <StackLayout Grid.Row="0" Spacing="12" Padding="16">
+                <!-- Error Message -->
+                <Label Text="{Binding ErrorMessage}"
+                       TextColor="#D32F2F"
+                       FontSize="12"
+                       IsVisible="{Binding ErrorMessage, Converter={StaticResource NotNullOrEmptyConverter}}"
+                       LineBreakMode="WordWrap"/>
+
+                <!-- If not in edit mode, show list -->
+                <Grid Grid.Row="0" IsVisible="{Binding IsEditMode, Converter={StaticResource NegativeConverter}}">
+                    <ScrollView>
+                        <CollectionView ItemsSource="{Binding Events}"
+                                        SelectionMode="Single"
+                                        SelectionChangedCommand="{Binding EditEventCommand}"
+                                        SelectionChangedCommandParameter="{Binding SelectedItem, Source={RelativeSource Self}}">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="12" Margin="0,6" StrokeShape="RoundRectangle 8"
+                                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1F22}"
+                                            Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#3A3D42}"
+                                            StrokeThickness="1">
+                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                                            <!-- Event Title -->
+                                            <Label Grid.Column="0" Grid.Row="0"
+                                                   Text="{Binding Title}"
+                                                   FontSize="14"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{AppThemeBinding Light=#000000, Dark=#FFFFFF}"/>
+
+                                            <!-- Start Time -->
+                                            <Label Grid.Column="0" Grid.Row="1"
+                                                   Text="{Binding StartTime, StringFormat='Start: {0:g}'}"
+                                                   FontSize="11"
+                                                   TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}"/>
+
+                                            <!-- Published Status -->
+                                            <Label Grid.Column="0" Grid.Row="2"
+                                                   Text="{Binding IsPublished, StringFormat='Published: {0}'}"
+                                                   FontSize="11"
+                                                   TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}"/>
+
+                                            <!-- Delete Button -->
+                                            <Button Grid.Column="1" Grid.Row="0" Grid.RowSpan="3"
+                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.DeleteEventCommand}"
+                                                    CommandParameter="{Binding .}"
+                                                    Text="🗑️"
+                                                    BackgroundColor="Transparent"
+                                                    FontSize="16"
+                                                    Padding="8"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </ScrollView>
+                </Grid>
+
+                <!-- Edit Form -->
+                <ScrollView IsVisible="{Binding IsEditMode}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Edit Event" FontSize="14" FontAttributes="Bold"/>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Title" FontSize="12" FontAttributes="Bold"/>
+                            <Entry Text="{Binding EventTitle}" Placeholder="Event title"/>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Description" FontSize="12" FontAttributes="Bold"/>
+                            <Entry Text="{Binding EventDescription}" Placeholder="Event description"/>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Location ID" FontSize="12" FontAttributes="Bold"/>
+                            <Entry Text="{Binding EventLocationId}" Placeholder="Location ID"/>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Start Time" FontSize="12" FontAttributes="Bold"/>
+                            <DatePicker Date="{Binding StartTime, StringFormat='yyyy-MM-dd'}"/>
+                            <TimePicker Time="{Binding StartTime}"/>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="End Time" FontSize="12" FontAttributes="Bold"/>
+                            <DatePicker Date="{Binding EndTime, StringFormat='yyyy-MM-dd'}"/>
+                            <TimePicker Time="{Binding EndTime}"/>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Published" FontSize="12" FontAttributes="Bold"/>
+                            <CheckBox IsChecked="{Binding IsPublished}"/>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </StackLayout>
+
+            <!-- Loading Indicator -->
+            <ActivityIndicator Grid.Row="0"
+                               IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               Color="{AppThemeBinding Light=#7B1FA2, Dark=#CE93D8}"/>
+        </Grid>
+
+        <!-- Action Buttons -->
+        <StackLayout Grid.Row="2" Padding="16" Spacing="8" Orientation="Horizontal">
+            <Button Text="Refresh" 
+                    Command="{Binding LoadEventsCommand}"
+                    IsVisible="{Binding IsEditMode, Converter={StaticResource NegativeConverter}}"
+                    BackgroundColor="{AppThemeBinding Light=#7B1FA2, Dark=#4A2F7F}"
+                    TextColor="White"
+                    HorizontalOptions="FillAndExpand"/>
+
+            <Button Text="Save" 
+                    Command="{Binding SaveEventCommand}"
+                    IsVisible="{Binding IsEditMode}"
+                    BackgroundColor="#4CAF50"
+                    TextColor="White"
+                    HorizontalOptions="FillAndExpand"/>
+
+            <Button Text="Cancel" 
+                    Command="{Binding CancelEditCommand}"
+                    IsVisible="{Binding IsEditMode}"
+                    BackgroundColor="#999999"
+                    TextColor="White"
+                    HorizontalOptions="FillAndExpand"/>
+        </StackLayout>
+    </Grid>
+</ContentPage>

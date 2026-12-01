@@ -11,8 +11,26 @@
     xmlns:favorites="clr-namespace:CampusGuide.Views.Favorites"
     xmlns:events="clr-namespace:CampusGuide.Views.Events"
     xmlns:views="clr-namespace:CampusGuide.Views"
-    Title="CampusGuide">
+    xmlns:admin="clr-namespace:CampusGuide.Views.Admin"
+    xmlns:auth="clr-namespace:CampusGuide.Views.Auth"
+    Title="CampusGuide"
+    FlyoutBehavior="Flyout">
 
+    <!-- Flyout Menu Header -->
+    <Shell.FlyoutHeader>
+        <VerticalStackLayout Padding="20" Spacing="10" BackgroundColor="{AppThemeBinding Light=#0066CC, Dark=#1A4A7F}">
+            <Label Text="CampusGuide"
+                   FontSize="24"
+                   FontAttributes="Bold"
+                   TextColor="White"/>
+            <Label x:Name="UserNameLabel"
+                   Text="Welcome"
+                   FontSize="12"
+                   TextColor="#E8F0FF"/>
+        </VerticalStackLayout>
+    </Shell.FlyoutHeader>
+
+    <!-- Main Content -->
     <TabBar>
         <ShellContent Title="Home" Icon="home.png" ContentTemplate="{DataTemplate home:HomePage}" Route="home" />
         <ShellContent Title="Map" Icon="map.png" ContentTemplate="{DataTemplate map:CampusMapPage}" Route="map" />
@@ -20,14 +38,39 @@
         <ShellContent Title="Favorites" Icon="favorite.png" ContentTemplate="{DataTemplate favorites:FavoritesPage}" Route="favorites" />
         <ShellContent Title="Events" Icon="alert.png" ContentTemplate="{DataTemplate events:EventsPage}" Route="events" />
         <ShellContent Title="Alerts" Icon="bell.png" ContentTemplate="{DataTemplate notifications:NotificationsPage}" Route="alerts" />
+        <ShellContent Title="Admin" Icon="info.png" ContentTemplate="{DataTemplate admin:AdminDashboardPage}" Route="admin" x:Name="AdminTab" />
         <ShellContent Title="About" Icon="info.png" ContentTemplate="{DataTemplate views:AboutPage}" Route="about" />
     </TabBar>
+
+    <!-- Flyout Footer Menu Items -->
+    <Shell.FlyoutFooter>
+        <StackLayout Padding="20,10" Spacing="0">
+            <Button x:Name="LogoutButton"
+                    Text="🚪 Logout"
+                    Clicked="OnLogoutClicked"
+                    BackgroundColor="Transparent"
+                    TextColor="{AppThemeBinding Light=#D32F2F, Dark#FF6B9D}"
+                    FontSize="14"
+                    Padding="0,12"
+                    BorderWidth="1"
+                    BorderColor="{AppThemeBinding Light#D32F2F, Dark#FF6B9D}"
+                    CornerRadius="6"/>
+        </StackLayout>
+    </Shell.FlyoutFooter>
 
     <!-- QR Scanner page -->
     <ShellContent Route="scanner" ContentTemplate="{DataTemplate home:QRScannerPage}" />
 
     <!-- Floor Plan page -->
     <ShellContent Route="floorplan" ContentTemplate="{DataTemplate map:FloorPlanPage}" />
+
+    <!-- Admin management pages -->
+    <ShellContent Route="admin/manage-locations" ContentTemplate="{DataTemplate admin:LocationManagementPage}" />
+    <ShellContent Route="admin/manage-events" ContentTemplate="{DataTemplate admin:EventManagementPage}" />
+    <ShellContent Route="admin/manage-favorites" ContentTemplate="{DataTemplate admin:FavoritesManagementPage}" />
+
+    <!-- Login page -->
+    <ShellContent Route="login" ContentTemplate="{DataTemplate auth:LoginPage}" />
 
 </Shell>
 

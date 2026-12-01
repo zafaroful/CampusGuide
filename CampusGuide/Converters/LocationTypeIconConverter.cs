@@ -9,7 +9,7 @@ namespace CampusGuide.Converters
         {
             var type = (value as string)?.ToLowerInvariant() ?? string.Empty;
 
-            if (type.Contains("librar")) return "📚";
+            if (type.Contains("library")) return "📚";
             if (type.Contains("lab")) return "🧪";
             if (type.Contains("cafe") || type.Contains("food") || type.Contains("dining")) return "🍽️";
             if (type.Contains("office") || type.Contains("admin")) return "🏢";

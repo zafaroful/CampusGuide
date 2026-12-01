@@ -1,0 +1,102 @@
+// Firestore Security Rules for CampusGuide - Role-Based Access Control
+// Apply these rules in Firebase Console > Firestore > Rules tab
+//
+// IMPORTANT: These rules implement role-based access control where:
+// - Admins can read/write to all collections
+// - Regular users (student, lecturer, visitor) can only read locations, events, notifications
+// - Only authenticated users can access data
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+	// Helper functions
+	function isAuthenticated() {
+	  return request.auth != null;
+	}
+
+	function getUserRole() {
+	  return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+	}
+
+	function isAdmin() {
+	  return getUserRole() == 'admin';
+	}
+
+	function isStudent() {
+	  return getUserRole() == 'student';
+	}
+
+	function isLecturer() {
+	  return getUserRole() == 'lecturer';
+	}
+
+	function isVisitor() {
+	  return getUserRole() == 'visitor';
+	}
+
+	function isRegularUser() {
+	  let role = getUserRole();
+	  return role == 'student' || role == 'lecturer' || role == 'visitor';
+	}
+
+	// Users collection - only authenticated users can read their own document
+	match /users/{userId} {
+	  allow read: if isAuthenticated() && request.auth.uid == userId;
+	  allow create: if isAuthenticated() && request.auth.uid == userId;
+	  allow update: if isAuthenticated() && request.auth.uid == userId;
+	  allow delete: if isAdmin() || (isAuthenticated() && request.auth.uid == userId);
+	}
+
+	// Locations collection - everyone can read, only admins can write
+	match /locations/{locationId} {
+	  allow read: if isAuthenticated();
+	  allow create: if isAuthenticated() && isAdmin();
+	  allow update: if isAuthenticated() && isAdmin();
+	  allow delete: if isAuthenticated() && isAdmin();
+	}
+
+	// Events collection - everyone can read, only admins can write
+	match /events/{eventId} {
+	  allow read: if isAuthenticated();
+	  allow create: if isAuthenticated() && isAdmin();
+	  allow update: if isAuthenticated() && isAdmin();
+	  allow delete: if isAuthenticated() && isAdmin();
+	}
+
+	// Notifications collection - everyone can read, only admins can write
+	match /notifications/{notificationId} {
+	  allow read: if isAuthenticated();
+	  allow create: if isAuthenticated() && isAdmin();
+	  allow update: if isAuthenticated() && isAdmin();
+	  allow delete: if isAuthenticated() && isAdmin();
+	}
+
+	// Catch-all rule - deny everything else
+	match /{document=**} {
+	  allow read, write: if false;
+	}
+  }
+}
+
+// DEPLOYMENT INSTRUCTIONS:
+// 1. Go to Firebase Console (console.firebase.google.com)
+// 2. Select your "campusguide-d1939" project
+// 3. Navigate to Firestore Database > Rules
+// 4. Replace the existing rules with the rules above
+// 5. Click "Publish" to deploy the security rules
+//
+// TESTING SECURITY RULES:
+// - Test tab in Firebase Console allows you to simulate read/write operations
+// - Key test scenarios:
+//   * Admin user can create/edit/delete locations, events, notifications
+//   * Regular user (student/lecturer/visitor) cannot create/edit/delete
+//   * Regular user can read all locations, events, notifications
+//   * Unauthenticated users cannot access any data
+//
+// IMPORTANT NOTES:
+// - These rules use getUserRole() which requires the users collection to have role data
+// - Make sure users are created with the role field populated (admin/student/lecturer/visitor)
+// - If a user document doesn't have a role field, the access will be denied
+// - Test with actual user IDs to ensure rules work correctly
