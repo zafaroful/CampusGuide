@@ -18,6 +18,9 @@ namespace CampusGuide.Services
         public Task<List<LocationModel>> SearchLocationsAsync(string query) =>
             Task.FromResult(new List<LocationModel>());
 
+        public Task<List<EventItem>> GetAllEventsAsync() =>
+            Task.FromResult(new List<EventItem>());
+
         public Task<List<EventItem>> GetUpcomingEventsAsync() =>
             Task.FromResult(new List<EventItem>());
 
@@ -33,6 +36,12 @@ namespace CampusGuide.Services
         public Task<bool> AddLocationsAsync(List<LocationModel> locations) =>
             Task.FromResult(false);
 
+        public Task<bool> AddEventAsync(EventItem eventItem) =>
+            Task.FromResult(false);
+
+        public Task<bool> UpdateEventAsync(EventItem eventItem) =>
+            Task.FromResult(false);
+
         public Task<bool> AddEventsAsync(List<EventItem> events) =>
             Task.FromResult(false);
 
@@ -43,6 +52,9 @@ namespace CampusGuide.Services
             Task.FromResult(false);
 
         public Task<bool> DeleteLocationAsync(string id) =>
+            Task.FromResult(false);
+
+        public Task<bool> DeleteEventAsync(string id) =>
             Task.FromResult(false);
     }
 }
