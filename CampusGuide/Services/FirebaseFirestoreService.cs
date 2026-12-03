@@ -278,6 +278,7 @@ namespace CampusGuide.Services
             ["coordinates"] = CoordinatesValue(location.Coordinates),
             ["images"] = ArrayValue(location.Images ?? new List<string>()),
             ["tags"] = ArrayValue(location.Tags ?? new List<string>()),
+            ["isVisible"] = BoolValue(location.IsVisible),
         };
 
         static JsonObject EventFields(EventItem eventItem) => new()
@@ -361,6 +362,7 @@ namespace CampusGuide.Services
                 Coordinates = GetCoordinates(fields) ?? new Coordinates(),
                 Images = GetStringArray(fields, "images"),
                 Tags = GetStringArray(fields, "tags"),
+                IsVisible = fields?["isVisible"] == null ? true : GetBool(fields, "isVisible"),
             };
         }
 
@@ -485,6 +487,27 @@ namespace CampusGuide.Services
             catch (Exception ex)
             {
                 LogError($"AddLocationAsync exception: {ex.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> UpdateLocationAsync(LocationModel location)
+        {
+            try
+            {
+                if (location == null || string.IsNullOrWhiteSpace(location.Id))
+                {
+                    LogError("Cannot update location with null or empty ID");
+                    return false;
+                }
+
+                await SetDocumentAsync(LocationsCollection, location.Id, LocationFields(location)).ConfigureAwait(false);
+                LogDebug($"Location '{location.Name}' (ID: {location.Id}) updated successfully");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogError($"UpdateLocationAsync exception: {ex.Message}");
                 return false;
             }
         }
