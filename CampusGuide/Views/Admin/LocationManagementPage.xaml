@@ -5,138 +5,243 @@
              Title="Manage Locations"
              BackgroundColor="{AppThemeBinding Light=#F5F7F8, Dark=#121212}">
 
-    <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-        <!-- Header -->
         <Border Grid.Row="0"
                 BackgroundColor="{AppThemeBinding Light=#0066CC, Dark=#1A4A7F}"
-                Padding="16,12">
-            <Label Text="📍 Location Management"
-                   FontSize="18"
-                   FontAttributes="Bold"
-                   TextColor="White"/>
+                Padding="16,14">
+            <Grid ColumnDefinitions="*,Auto">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Location Management"
+                           FontSize="20"
+                           FontAttributes="Bold"
+                           TextColor="White" />
+                    <Label Text="Add, edit and remove campus locations"
+                           FontSize="12"
+                           TextColor="#E8F0FF" />
+                </VerticalStackLayout>
+
+                <Label Grid.Column="1"
+                       Text="{Binding Locations.Count, StringFormat='{}{0} locations'}"
+                       VerticalOptions="Center"
+                       TextColor="White"
+                       FontSize="12" />
+            </Grid>
         </Border>
 
-        <!-- Main Content -->
-        <Grid Grid.Row="1" RowDefinitions="*,Auto" ColumnDefinitions="*">
-            <!-- Locations List or Edit Form -->
-            <StackLayout Grid.Row="0" Spacing="12" Padding="16">
-                <!-- Error Message -->
-                <Label Text="{Binding ErrorMessage}"
-                       TextColor="#D32F2F"
-                       FontSize="12"
-                       IsVisible="{Binding ErrorMessage, Converter={StaticResource NotNullOrEmptyConverter}}"
-                       LineBreakMode="WordWrap"/>
+        <Label Grid.Row="1"
+               Margin="16,10,16,0"
+               Text="{Binding ErrorMessage}"
+               TextColor="{AppThemeBinding Light=#C62828, Dark=#FF8A80}"
+               FontSize="12"
+               IsVisible="{Binding ErrorMessage, Converter={StaticResource NotNullOrEmptyConverter}}"
+               LineBreakMode="WordWrap" />
 
-                <!-- If not in edit mode, show list -->
-                <Grid Grid.Row="0" IsVisible="{Binding IsEditMode, Converter={StaticResource NegativeConverter}}">
-                    <ScrollView>
-                        <CollectionView ItemsSource="{Binding Locations}"
-                                        SelectionMode="Single"
-                                        SelectionChangedCommand="{Binding EditLocationCommand}"
-                                        SelectionChangedCommandParameter="{Binding SelectedItem, Source={RelativeSource Self}}">
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Padding="12" Margin="0,6" StrokeShape="RoundRectangle 8"
-                                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1F22}"
-                                            Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#3A3D42}"
-                                            StrokeThickness="1">
-                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
-                                            <!-- Location Name -->
-                                            <Label Grid.Column="0" Grid.Row="0"
-                                                   Text="{Binding Name}"
-                                                   FontSize="14"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{AppThemeBinding Light=#000000, Dark=#FFFFFF}"/>
+        <!-- Location list -->
+        <Grid Grid.Row="2"
+              Padding="16,10"
+              IsVisible="{Binding IsListVisible}">
 
-                                            <!-- Type -->
-                                            <Label Grid.Column="0" Grid.Row="1"
-                                                   Text="{Binding Type, StringFormat='Type: {0}'}"
-                                                   FontSize="11"
-                                                   TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}"/>
+            <CollectionView ItemsSource="{Binding Locations}"
+                            SelectionMode="None">
 
-                                            <!-- Building/Floor -->
-                                            <Label Grid.Column="0" Grid.Row="2"
-                                                   Text="{Binding Building, StringFormat='Building: {0}'}"
-                                                   FontSize="11"
-                                                   TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}"/>
-
-                                            <!-- Delete Button -->
-                                            <Button Grid.Column="1" Grid.Row="0" Grid.RowSpan="3"
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.DeleteLocationCommand}"
-                                                    CommandParameter="{Binding .}"
-                                                    Text="🗑️"
-                                                    BackgroundColor="Transparent"
-                                                    FontSize="16"
-                                                    Padding="8"/>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
-                    </ScrollView>
-                </Grid>
-
-                <!-- Edit Form -->
-                <VerticalStackLayout IsVisible="{Binding IsEditMode}" Spacing="12">
-                    <Label Text="Edit Location" FontSize="14" FontAttributes="Bold"/>
-
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="Name" FontSize="12" FontAttributes="Bold"/>
-                        <Entry Text="{Binding LocationName}" Placeholder="Location name"/>
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24"
+                                         Spacing="8"
+                                         HorizontalOptions="Center"
+                                         VerticalOptions="Center">
+                        <Label Text="No locations found"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="Use Add Location to create the first campus location."
+                               FontSize="12"
+                               TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}"
+                               HorizontalTextAlignment="Center" />
                     </VerticalStackLayout>
+                </CollectionView.EmptyView>
 
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="Description" FontSize="12" FontAttributes="Bold"/>
-                        <Entry Text="{Binding LocationDescription}" Placeholder="Location description"/>
-                    </VerticalStackLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="14"
+                                Margin="0,0,0,10"
+                                StrokeShape="RoundRectangle 12"
+                                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1F22}"
+                                Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#3A3D42}"
+                                StrokeThickness="1">
 
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="Type" FontSize="12" FontAttributes="Bold"/>
-                        <Entry Text="{Binding LocationType}" Placeholder="e.g., Classroom, Library"/>
-                    </VerticalStackLayout>
+                            <Grid ColumnDefinitions="*,Auto"
+                                  RowDefinitions="Auto,Auto,Auto,Auto">
 
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="Building" FontSize="12" FontAttributes="Bold"/>
-                        <Entry Text="{Binding Building}" Placeholder="Building name"/>
-                    </VerticalStackLayout>
+                                <Label Grid.Row="0"
+                                       Text="{Binding Name}"
+                                       FontSize="15"
+                                       FontAttributes="Bold" />
 
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="Floor" FontSize="12" FontAttributes="Bold"/>
-                        <Entry Text="{Binding Floor}" Placeholder="Floor number"/>
-                    </VerticalStackLayout>
-                </VerticalStackLayout>
-            </StackLayout>
+                                <Label Grid.Row="1"
+                                       Text="{Binding Type, StringFormat='Type: {0}'}"
+                                       FontSize="12"
+                                       TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}" />
 
-            <!-- Loading Indicator -->
-            <ActivityIndicator Grid.Row="0"
-                               IsRunning="{Binding IsBusy}"
-                               IsVisible="{Binding IsBusy}"
-                               Color="{AppThemeBinding Light=#0066CC, Dark=#6BB6FF}"/>
+                                <Label Grid.Row="2"
+                                       Text="{Binding Building, StringFormat='Building: {0}'}"
+                                       FontSize="12"
+                                       TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}" />
+
+                                <Label Grid.Row="3"
+                                       Text="{Binding Floor, StringFormat='Floor: {0}'}"
+                                       FontSize="12"
+                                       TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}" />
+
+                                <VerticalStackLayout Grid.Column="1"
+                                                     Grid.RowSpan="4"
+                                                     Spacing="6"
+                                                     VerticalOptions="Center">
+
+                                    <Button Text="Edit"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.EditLocationCommand}"
+                                            CommandParameter="{Binding .}"
+                                            BackgroundColor="#0066CC"
+                                            TextColor="White"
+                                            FontSize="12"
+                                            Padding="12,7"
+                                            CornerRadius="8" />
+
+                                    <Button Text="Delete"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.DeleteLocationCommand}"
+                                            CommandParameter="{Binding .}"
+                                            BackgroundColor="#D32F2F"
+                                            TextColor="White"
+                                            FontSize="12"
+                                            Padding="12,7"
+                                            CornerRadius="8" />
+
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
         </Grid>
 
-        <!-- Action Buttons -->
-        <StackLayout Grid.Row="2" Padding="16" Spacing="8" Orientation="Horizontal">
-            <Button Text="Refresh" 
+        <!-- Add / Edit form -->
+        <ScrollView Grid.Row="2"
+                    IsVisible="{Binding IsFormVisible}">
+            <VerticalStackLayout Padding="16,10"
+                                 Spacing="12">
+
+                <Label Text="{Binding FormTitle}"
+                       FontSize="18"
+                       FontAttributes="Bold" />
+
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Name *" FontSize="12" FontAttributes="Bold" />
+                    <Entry Text="{Binding LocationName}"
+                           Placeholder="e.g. UNITEN Library" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Description" FontSize="12" FontAttributes="Bold" />
+                    <Editor Text="{Binding LocationDescription}"
+                            Placeholder="Short location description"
+                            AutoSize="TextChanges"
+                            HeightRequest="80" />
+                </VerticalStackLayout>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <VerticalStackLayout Grid.Column="0" Spacing="4">
+                        <Label Text="Type" FontSize="12" FontAttributes="Bold" />
+                        <Entry Text="{Binding LocationType}"
+                               Placeholder="Library, Lab..." />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                        <Label Text="Floor" FontSize="12" FontAttributes="Bold" />
+                        <Entry Text="{Binding Floor}"
+                               Placeholder="G, 1, 2..." />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Building" FontSize="12" FontAttributes="Bold" />
+                    <Entry Text="{Binding Building}"
+                           Placeholder="Building name" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="QR Code ID" FontSize="12" FontAttributes="Bold" />
+                    <Entry Text="{Binding QrCodeId}"
+                           Placeholder="e.g. LIB-G-001" />
+                </VerticalStackLayout>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <VerticalStackLayout Grid.Column="0" Spacing="4">
+                        <Label Text="Latitude" FontSize="12" FontAttributes="Bold" />
+                        <Entry Text="{Binding Latitude}"
+                               Placeholder="2.978..."
+                               Keyboard="Numeric" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                        <Label Text="Longitude" FontSize="12" FontAttributes="Bold" />
+                        <Entry Text="{Binding Longitude}"
+                               Placeholder="101.73..."
+                               Keyboard="Numeric" />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <HorizontalStackLayout Spacing="10">
+                    <Switch IsToggled="{Binding IsVisible}" />
+                    <Label Text="Visible to normal users"
+                           VerticalOptions="Center" />
+                </HorizontalStackLayout>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                    <Button Grid.Column="0"
+                            Text="Cancel"
+                            Command="{Binding CancelEditCommand}"
+                            BackgroundColor="#757575"
+                            TextColor="White"
+                            CornerRadius="10" />
+
+                    <Button Grid.Column="1"
+                            Text="Save Location"
+                            Command="{Binding SaveLocationCommand}"
+                            BackgroundColor="#2E7D32"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            CornerRadius="10" />
+                </Grid>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- List actions -->
+        <Grid Grid.Row="3"
+              Padding="16,10,16,16"
+              ColumnDefinitions="*,*"
+              ColumnSpacing="10"
+              IsVisible="{Binding IsListVisible}">
+
+            <Button Grid.Column="0"
+                    Text="Refresh"
                     Command="{Binding LoadLocationsCommand}"
-                    IsVisible="{Binding IsEditMode, Converter={StaticResource NegativeConverter}}"
-                    BackgroundColor="{AppThemeBinding Light=#0066CC, Dark=#1A4A7F}"
+                    BackgroundColor="#607D8B"
                     TextColor="White"
-                    HorizontalOptions="FillAndExpand"/>
+                    CornerRadius="10" />
 
-            <Button Text="Save" 
-                    Command="{Binding SaveLocationCommand}"
-                    IsVisible="{Binding IsEditMode}"
-                    BackgroundColor="#4CAF50"
+            <Button Grid.Column="1"
+                    Text="+ Add Location"
+                    Command="{Binding NewLocationCommand}"
+                    BackgroundColor="#0066CC"
                     TextColor="White"
-                    HorizontalOptions="FillAndExpand"/>
+                    FontAttributes="Bold"
+                    CornerRadius="10" />
+        </Grid>
 
-            <Button Text="Cancel" 
-                    Command="{Binding CancelEditCommand}"
-                    IsVisible="{Binding IsEditMode}"
-                    BackgroundColor="#999999"
-                    TextColor="White"
-                    HorizontalOptions="FillAndExpand"/>
-        </StackLayout>
+        <ActivityIndicator Grid.RowSpan="4"
+                           IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
     </Grid>
 </ContentPage>
