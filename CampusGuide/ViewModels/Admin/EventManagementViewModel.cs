@@ -39,6 +39,18 @@ namespace CampusGuide.ViewModels.Admin
         DateTime endTime = DateTime.Now.AddHours(1);
 
         [ObservableProperty]
+        DateTime startDate = DateTime.Today;
+
+        [ObservableProperty]
+        TimeSpan startTimeOfDay = DateTime.Now.TimeOfDay;
+
+        [ObservableProperty]
+        DateTime endDate = DateTime.Today;
+
+        [ObservableProperty]
+        TimeSpan endTimeOfDay = DateTime.Now.AddHours(1).TimeOfDay;
+
+        [ObservableProperty]
         bool isPublished = false;
 
         [ObservableProperty]
@@ -119,12 +131,19 @@ namespace CampusGuide.ViewModels.Admin
             EventLocationId = evt.LocationId;
             StartTime = evt.StartTime;
             EndTime = evt.EndTime;
+            StartDate = evt.StartTime.Date;
+            StartTimeOfDay = evt.StartTime.TimeOfDay;
+            EndDate = evt.EndTime.Date;
+            EndTimeOfDay = evt.EndTime.TimeOfDay;
             IsPublished = evt.IsPublished;
             IsEditMode = true;
         }
 
         private async Task SaveEventAsync()
         {
+            StartTime = StartDate.Date + StartTimeOfDay;
+            EndTime = EndDate.Date + EndTimeOfDay;
+
             if (string.IsNullOrWhiteSpace(EventTitle))
             {
                 ErrorMessage = "Event title is required";
@@ -182,6 +201,10 @@ namespace CampusGuide.ViewModels.Admin
             EventLocationId = string.Empty;
             StartTime = DateTime.Now;
             EndTime = DateTime.Now.AddHours(1);
+            StartDate = StartTime.Date;
+            StartTimeOfDay = StartTime.TimeOfDay;
+            EndDate = EndTime.Date;
+            EndTimeOfDay = EndTime.TimeOfDay;
             IsPublished = false;
             ErrorMessage = string.Empty;
         }
