@@ -21,15 +21,15 @@ namespace CampusGuide
                 typeof(Views.Events.EventDetailsPage));
 
             Routing.RegisterRoute(
-                "admin/manage-locations",
+                "manage-locations",
                 typeof(Views.Admin.LocationManagementPage));
 
             Routing.RegisterRoute(
-                "admin/manage-events",
+                "manage-events",
                 typeof(Views.Admin.EventManagementPage));
 
             Routing.RegisterRoute(
-                "admin/manage-favorites",
+                "manage-favorites",
                 typeof(Views.Admin.FavoritesManagementPage));
         }
 
