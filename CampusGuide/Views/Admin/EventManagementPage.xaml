@@ -99,14 +99,14 @@
 
                         <VerticalStackLayout Spacing="4">
                             <Label Text="Start Time" FontSize="12" FontAttributes="Bold"/>
-                            <DatePicker Date="{Binding StartTime, StringFormat='yyyy-MM-dd'}"/>
-                            <TimePicker Time="{Binding StartTime}"/>
+                            <DatePicker Date="{Binding StartDate}"/>
+                            <TimePicker Time="{Binding StartTimeOfDay}"/>
                         </VerticalStackLayout>
 
                         <VerticalStackLayout Spacing="4">
                             <Label Text="End Time" FontSize="12" FontAttributes="Bold"/>
-                            <DatePicker Date="{Binding EndTime, StringFormat='yyyy-MM-dd'}"/>
-                            <TimePicker Time="{Binding EndTime}"/>
+                            <DatePicker Date="{Binding EndDate}"/>
+                            <TimePicker Time="{Binding EndTimeOfDay}"/>
                         </VerticalStackLayout>
 
                         <VerticalStackLayout Spacing="4">
