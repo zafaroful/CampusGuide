@@ -99,7 +99,7 @@
                             StrokeThickness="1"
                             Padding="16"
                             StrokeShape="RoundRectangle 12">
-                        <VerticalStackLayout Spacing="8" HorizontalOptions="Start" Orientation="Horizontal">
+                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Start">
                             <Label Text="🔔" FontSize="32" VerticalOptions="Center"/>
                             <VerticalStackLayout Spacing="4">
                                 <Label Text="{Binding TotalNotifications}" 
@@ -110,7 +110,7 @@
                                        FontSize="12"
                                        TextColor="{AppThemeBinding Light=#666666, Dark=#AAAAAA}"/>
                             </VerticalStackLayout>
-                        </VerticalStackLayout>
+                        </HorizontalStackLayout>
                     </Border>
                 </VerticalStackLayout>
 
