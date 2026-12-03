@@ -15,13 +15,19 @@ namespace CampusGuide.ViewModels.Admin
         private readonly IFirestoreService firestoreService;
 
         [ObservableProperty]
-        bool isAuthorized = false;
+        bool isAuthorized;
 
         [ObservableProperty]
         EventItem? selectedEvent;
 
         [ObservableProperty]
-        bool isEditMode = false;
+        bool isEditMode;
+
+        [ObservableProperty]
+        bool isCreateMode;
+
+        [ObservableProperty]
+        string formTitle = "Event";
 
         [ObservableProperty]
         string eventTitle = string.Empty;
@@ -31,12 +37,6 @@ namespace CampusGuide.ViewModels.Admin
 
         [ObservableProperty]
         string eventLocationId = string.Empty;
-
-        [ObservableProperty]
-        DateTime startTime = DateTime.Now;
-
-        [ObservableProperty]
-        DateTime endTime = DateTime.Now.AddHours(1);
 
         [ObservableProperty]
         DateTime startDate = DateTime.Today;
@@ -51,14 +51,18 @@ namespace CampusGuide.ViewModels.Admin
         TimeSpan endTimeOfDay = DateTime.Now.AddHours(1).TimeOfDay;
 
         [ObservableProperty]
-        bool isPublished = false;
+        bool isPublished;
 
         [ObservableProperty]
         string errorMessage = string.Empty;
 
         public ObservableCollection<EventItem> Events { get; } = new();
 
+        public bool IsFormVisible => IsEditMode || IsCreateMode;
+        public bool IsListVisible => !IsFormVisible;
+
         public ICommand LoadEventsCommand { get; }
+        public ICommand NewEventCommand { get; }
         public ICommand DeleteEventCommand { get; }
         public ICommand EditEventCommand { get; }
         public ICommand SaveEventCommand { get; }
@@ -70,24 +74,36 @@ namespace CampusGuide.ViewModels.Admin
             firestoreService = ServiceHelper.GetRequiredService<IFirestoreService>();
 
             LoadEventsCommand = new AsyncRelayCommand(LoadEventsAsync);
+            NewEventCommand = new RelayCommand(BeginCreate);
             DeleteEventCommand = new AsyncRelayCommand<EventItem>(DeleteEventAsync);
             EditEventCommand = new RelayCommand<EventItem>(EditEvent);
             SaveEventCommand = new AsyncRelayCommand(SaveEventAsync);
             CancelEditCommand = new RelayCommand(CancelEdit);
         }
 
-        public async Task InitializeAsync()
+        partial void OnIsEditModeChanged(bool value)
         {
-            await CheckAuthorizationAsync();
-            if (IsAuthorized)
-            {
-                await LoadEventsAsync();
-            }
+            OnPropertyChanged(nameof(IsFormVisible));
+            OnPropertyChanged(nameof(IsListVisible));
         }
 
-        private async Task CheckAuthorizationAsync()
+        partial void OnIsCreateModeChanged(bool value)
+        {
+            OnPropertyChanged(nameof(IsFormVisible));
+            OnPropertyChanged(nameof(IsListVisible));
+        }
+
+        public async Task InitializeAsync()
         {
             IsAuthorized = await authorizationService.CanManageEventsAsync();
+
+            if (!IsAuthorized)
+            {
+                ErrorMessage = "You do not have permission to manage events.";
+                return;
+            }
+
+            await LoadEventsAsync();
         }
 
         private async Task LoadEventsAsync()
@@ -97,17 +113,18 @@ namespace CampusGuide.ViewModels.Admin
 
             IsBusy = true;
             ErrorMessage = string.Empty;
+
             try
             {
-                var events = await firestoreService.GetUpcomingEventsAsync();
-                Events.Clear();
-                if (events != null)
+                var events = await firestoreService.GetAllEventsAsync();
+
+                await MainThread.InvokeOnMainThreadAsync(() =>
                 {
+                    Events.Clear();
+
                     foreach (var evt in events)
-                    {
                         Events.Add(evt);
-                    }
-                }
+                });
             }
             catch (Exception ex)
             {
@@ -120,6 +137,14 @@ namespace CampusGuide.ViewModels.Admin
             }
         }
 
+        private void BeginCreate()
+        {
+            ClearForm();
+            IsCreateMode = true;
+            IsEditMode = false;
+            FormTitle = "Add Event";
+        }
+
         private void EditEvent(EventItem? evt)
         {
             if (evt == null)
@@ -129,57 +154,99 @@ namespace CampusGuide.ViewModels.Admin
             EventTitle = evt.Title;
             EventDescription = evt.Description;
             EventLocationId = evt.LocationId;
-            StartTime = evt.StartTime;
-            EndTime = evt.EndTime;
             StartDate = evt.StartTime.Date;
             StartTimeOfDay = evt.StartTime.TimeOfDay;
             EndDate = evt.EndTime.Date;
             EndTimeOfDay = evt.EndTime.TimeOfDay;
             IsPublished = evt.IsPublished;
+
+            IsCreateMode = false;
             IsEditMode = true;
+            FormTitle = "Edit Event";
+            ErrorMessage = string.Empty;
         }
 
         private async Task SaveEventAsync()
         {
-            StartTime = StartDate.Date + StartTimeOfDay;
-            EndTime = EndDate.Date + EndTimeOfDay;
+            if (!IsAuthorized)
+            {
+                ErrorMessage = "You do not have permission to manage events.";
+                return;
+            }
 
             if (string.IsNullOrWhiteSpace(EventTitle))
             {
-                ErrorMessage = "Event title is required";
+                ErrorMessage = "Event title is required.";
                 return;
             }
 
-            if (SelectedEvent == null)
-            {
-                ErrorMessage = "No event selected";
-                return;
-            }
+            var start = StartDate.Date + StartTimeOfDay;
+            var end = EndDate.Date + EndTimeOfDay;
 
-            if (EndTime <= StartTime)
+            if (end <= start)
             {
-                ErrorMessage = "End time must be after start time";
+                ErrorMessage = "End time must be after start time.";
                 return;
             }
 
             IsBusy = true;
             ErrorMessage = string.Empty;
+
             try
             {
-                // Update event properties
-                SelectedEvent.Title = EventTitle;
-                SelectedEvent.Description = EventDescription;
-                SelectedEvent.LocationId = EventLocationId;
-                SelectedEvent.StartTime = StartTime;
-                SelectedEvent.EndTime = EndTime;
-                SelectedEvent.IsPublished = IsPublished;
+                bool result;
 
-                // Note: The current implementation doesn't have an UpdateEventAsync method
-                // This would need to be added to IFirestoreService
-                // For now, we'll just update the local collection
-                ErrorMessage = "Event updated (local only - UpdateAsync not yet implemented)";
+                if (IsCreateMode)
+                {
+                    var newEvent = new EventItem
+                    {
+                        Id = Guid.NewGuid().ToString("N"),
+                        Title = EventTitle.Trim(),
+                        Description = EventDescription.Trim(),
+                        LocationId = EventLocationId.Trim(),
+                        StartTime = start,
+                        EndTime = end,
+                        IsPublished = IsPublished
+                    };
 
-                CancelEdit();
+                    result = await firestoreService.AddEventAsync(newEvent);
+
+                    if (!result)
+                    {
+                        ErrorMessage = "Failed to add event to Firestore.";
+                        return;
+                    }
+
+                    ErrorMessage = "Event added successfully.";
+                }
+                else
+                {
+                    if (SelectedEvent == null)
+                    {
+                        ErrorMessage = "No event selected.";
+                        return;
+                    }
+
+                    SelectedEvent.Title = EventTitle.Trim();
+                    SelectedEvent.Description = EventDescription.Trim();
+                    SelectedEvent.LocationId = EventLocationId.Trim();
+                    SelectedEvent.StartTime = start;
+                    SelectedEvent.EndTime = end;
+                    SelectedEvent.IsPublished = IsPublished;
+
+                    result = await firestoreService.UpdateEventAsync(SelectedEvent);
+
+                    if (!result)
+                    {
+                        ErrorMessage = "Failed to update event in Firestore.";
+                        return;
+                    }
+
+                    ErrorMessage = "Event updated successfully.";
+                }
+
+                CancelEdit(clearMessage: false);
+                await LoadEventsAsync();
             }
             catch (Exception ex)
             {
@@ -194,44 +261,66 @@ namespace CampusGuide.ViewModels.Admin
 
         private void CancelEdit()
         {
+            CancelEdit(clearMessage: true);
+        }
+
+        private void CancelEdit(bool clearMessage)
+        {
             IsEditMode = false;
+            IsCreateMode = false;
+            ClearForm();
+
+            if (clearMessage)
+                ErrorMessage = string.Empty;
+        }
+
+        private void ClearForm()
+        {
             SelectedEvent = null;
             EventTitle = string.Empty;
             EventDescription = string.Empty;
             EventLocationId = string.Empty;
-            StartTime = DateTime.Now;
-            EndTime = DateTime.Now.AddHours(1);
-            StartDate = StartTime.Date;
-            StartTimeOfDay = StartTime.TimeOfDay;
-            EndDate = EndTime.Date;
-            EndTimeOfDay = EndTime.TimeOfDay;
+
+            var now = DateTime.Now;
+            StartDate = now.Date;
+            StartTimeOfDay = now.TimeOfDay;
+            EndDate = now.Date;
+            EndTimeOfDay = now.AddHours(1).TimeOfDay;
+
             IsPublished = false;
-            ErrorMessage = string.Empty;
         }
 
         private async Task DeleteEventAsync(EventItem? evt)
         {
-            if (evt == null)
+            if (evt == null || !IsAuthorized)
                 return;
 
-            // Confirm deletion
-            bool confirmed = await Shell.Current.DisplayAlert(
-                "Delete Event",
-                $"Are you sure you want to delete '{evt.Title}'?",
-                "Delete",
-                "Cancel");
+            var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+            var confirmed = page != null &&
+                await page.DisplayAlertAsync(
+                    "Delete Event",
+                    $"Are you sure you want to delete '{evt.Title}'?",
+                    "Delete",
+                    "Cancel");
 
             if (!confirmed)
                 return;
 
             IsBusy = true;
             ErrorMessage = string.Empty;
+
             try
             {
-                // Note: IFirestoreService doesn't have a delete event method
-                // This would need to be added
-                ErrorMessage = "Delete functionality not yet implemented";
-                System.Diagnostics.Debug.WriteLine("DeleteEvent not implemented in IFirestoreService");
+                var result = await firestoreService.DeleteEventAsync(evt.Id);
+
+                if (!result)
+                {
+                    ErrorMessage = "Failed to delete event from Firestore.";
+                    return;
+                }
+
+                await MainThread.InvokeOnMainThreadAsync(() => Events.Remove(evt));
+                ErrorMessage = "Event deleted successfully.";
             }
             catch (Exception ex)
             {
