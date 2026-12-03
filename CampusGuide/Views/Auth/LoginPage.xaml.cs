@@ -42,7 +42,10 @@ namespace CampusGuide.Views.Auth
                 ModeLabel.Text = "Login";
                 NameContainer.IsVisible = false;
                 RoleContainer.IsVisible = false;
+
                 ActionButton.Text = "Login";
+                ActionButton.Command = viewModel.LoginCommand;
+
                 ToggleButton.Text = "Don't have an account? Register";
             }
             else

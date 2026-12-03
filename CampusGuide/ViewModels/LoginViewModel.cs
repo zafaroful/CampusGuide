@@ -64,7 +64,15 @@ namespace CampusGuide.ViewModels
                     ErrorMessage = string.Empty;
 
                     // Navigate to AppShell - go to home as root
-                    await Shell.Current.GoToAsync("//home",true);
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        var window = Application.Current?.Windows.FirstOrDefault();
+
+                        if (window != null)
+                        {
+                            window.Page = new AppShell();
+                        }
+                    });
                 }
                 else
                 {
@@ -113,7 +121,15 @@ namespace CampusGuide.ViewModels
                     IsLoginMode = true;
 
                     // Navigate to AppShell - go to home as root
-                    await Shell.Current.GoToAsync("//home", true);
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        var window = Application.Current?.Windows.FirstOrDefault();
+
+                        if (window != null)
+                        {
+                            window.Page = new AppShell();
+                        }
+                    });
                 }
                 else
                 {

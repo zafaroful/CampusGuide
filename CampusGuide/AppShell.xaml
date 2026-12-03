@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
+
 <Shell
     x:Class="CampusGuide.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:CampusGuide"
     xmlns:home="clr-namespace:CampusGuide.Views.Home"
     xmlns:map="clr-namespace:CampusGuide.Views.Map"
     xmlns:search="clr-namespace:CampusGuide.Views.Search"
@@ -12,65 +12,114 @@
     xmlns:events="clr-namespace:CampusGuide.Views.Events"
     xmlns:views="clr-namespace:CampusGuide.Views"
     xmlns:admin="clr-namespace:CampusGuide.Views.Admin"
-    xmlns:auth="clr-namespace:CampusGuide.Views.Auth"
     Title="CampusGuide"
     FlyoutBehavior="Flyout">
 
-    <!-- Flyout Menu Header -->
+    <!-- Flyout Header -->
     <Shell.FlyoutHeader>
-        <VerticalStackLayout Padding="20" Spacing="10" BackgroundColor="{AppThemeBinding Light=#0066CC, Dark=#1A4A7F}">
-            <Label Text="CampusGuide"
-                   FontSize="24"
-                   FontAttributes="Bold"
-                   TextColor="White"/>
-            <Label x:Name="UserNameLabel"
-                   Text="Welcome"
-                   FontSize="12"
-                   TextColor="#E8F0FF"/>
+        <VerticalStackLayout
+            Padding="20"
+            Spacing="8"
+            BackgroundColor="#087FCE">
+
+            <Label
+                Text="CampusGuide"
+                FontSize="24"
+                FontAttributes="Bold"
+                TextColor="White" />
+
+            <Label
+                x:Name="UserNameLabel"
+                Text="Welcome"
+                FontSize="13"
+                TextColor="#E8F0FF" />
+
         </VerticalStackLayout>
     </Shell.FlyoutHeader>
 
-    <!-- Main Content -->
-    <TabBar>
-        <ShellContent Title="Home" Icon="home.png" ContentTemplate="{DataTemplate home:HomePage}" Route="home" />
-        <ShellContent Title="Map" Icon="map.png" ContentTemplate="{DataTemplate map:CampusMapPage}" Route="map" />
-        <ShellContent Title="Search" Icon="search.png" ContentTemplate="{DataTemplate search:SearchPage}" Route="search" />
-        <ShellContent Title="Favorites" Icon="favorite.png" ContentTemplate="{DataTemplate favorites:FavoritesPage}" Route="favorites" />
-        <ShellContent Title="Events" Icon="alert.png" ContentTemplate="{DataTemplate events:EventsPage}" Route="events" />
-        <ShellContent Title="Alerts" Icon="bell.png" ContentTemplate="{DataTemplate notifications:NotificationsPage}" Route="alerts" />
-        <ShellContent Title="Admin" Icon="info.png" ContentTemplate="{DataTemplate admin:AdminDashboardPage}" Route="admin" x:Name="AdminTab" />
-        <ShellContent Title="About" Icon="info.png" ContentTemplate="{DataTemplate views:AboutPage}" Route="about" />
-    </TabBar>
-
-    <!-- Flyout Footer Menu Items -->
+    <!-- Logout Footer -->
     <Shell.FlyoutFooter>
-        <StackLayout Padding="20,10" Spacing="0">
-            <Button x:Name="LogoutButton"
-                    Text="🚪 Logout"
-                    Clicked="OnLogoutClicked"
-                    BackgroundColor="Transparent"
-                    TextColor="{AppThemeBinding Light=#D32F2F, Dark#FF6B9D}"
-                    FontSize="14"
-                    Padding="0,12"
-                    BorderWidth="1"
-                    BorderColor="{AppThemeBinding Light#D32F2F, Dark#FF6B9D}"
-                    CornerRadius="6"/>
-        </StackLayout>
+        <Border
+            Padding="16"
+            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1E1E}"
+            StrokeThickness="0">
+
+            <Button
+                Text="🚪  Logout"
+                Clicked="OnLogoutClicked"
+                BackgroundColor="#D32F2F"
+                TextColor="White"
+                FontSize="15"
+                FontAttributes="Bold"
+                HeightRequest="48"
+                CornerRadius="10"
+                HorizontalOptions="Fill" />
+
+        </Border>
     </Shell.FlyoutFooter>
 
-    <!-- QR Scanner page -->
-    <ShellContent Route="scanner" ContentTemplate="{DataTemplate home:QRScannerPage}" />
+    <!-- Main User Tabs -->
+    <TabBar>
 
-    <!-- Floor Plan page -->
-    <ShellContent Route="floorplan" ContentTemplate="{DataTemplate map:FloorPlanPage}" />
+        <ShellContent
+            Title="Home"
+            Icon="home.png"
+            ContentTemplate="{DataTemplate home:HomePage}"
+            Route="home" />
 
-    <!-- Admin management pages -->
-    <ShellContent Route="admin/manage-locations" ContentTemplate="{DataTemplate admin:LocationManagementPage}" />
-    <ShellContent Route="admin/manage-events" ContentTemplate="{DataTemplate admin:EventManagementPage}" />
-    <ShellContent Route="admin/manage-favorites" ContentTemplate="{DataTemplate admin:FavoritesManagementPage}" />
+        <ShellContent
+            Title="Map"
+            Icon="map.png"
+            ContentTemplate="{DataTemplate map:CampusMapPage}"
+            Route="map" />
 
-    <!-- Login page -->
-    <ShellContent Route="login" ContentTemplate="{DataTemplate auth:LoginPage}" />
+        <ShellContent
+            Title="Search"
+            Icon="search.png"
+            ContentTemplate="{DataTemplate search:SearchPage}"
+            Route="search" />
+
+        <ShellContent
+            Title="Favorites"
+            Icon="favorite.png"
+            ContentTemplate="{DataTemplate favorites:FavoritesPage}"
+            Route="favorites" />
+
+        <ShellContent
+            Title="Events"
+            Icon="alert.png"
+            ContentTemplate="{DataTemplate events:EventsPage}"
+            Route="events" />
+
+        <ShellContent
+            Title="Alerts"
+            Icon="bell.png"
+            ContentTemplate="{DataTemplate notifications:NotificationsPage}"
+            Route="alerts" />
+
+        <ShellContent
+            x:Name="AdminTab"
+            Title="Admin"
+            Icon="info.png"
+            ContentTemplate="{DataTemplate admin:AdminDashboardPage}"
+            Route="admin" />
+
+        <ShellContent
+            Title="About"
+            Icon="info.png"
+            ContentTemplate="{DataTemplate views:AboutPage}"
+            Route="about" />
+
+    </TabBar>
+
+    <!-- Additional Routes -->
+
+    <ShellContent
+        Route="scanner"
+        ContentTemplate="{DataTemplate home:QRScannerPage}" />
+
+    <ShellContent
+        Route="floorplan"
+        ContentTemplate="{DataTemplate map:FloorPlanPage}" />
 
 </Shell>
-
