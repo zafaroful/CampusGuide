@@ -141,11 +141,12 @@ namespace CampusGuide.ViewModels.Admin
         {
             try
             {
-                await Shell.Current.GoToAsync("admin/manage-locations");
+                await Shell.Current.GoToAsync("manage-locations");
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Navigation error: {ex.Message}");
+                await ShowErrorAsync($"Unable to open Location Management. {ex.Message}");
             }
         }
 
@@ -153,11 +154,12 @@ namespace CampusGuide.ViewModels.Admin
         {
             try
             {
-                await Shell.Current.GoToAsync("admin/manage-events");
+                await Shell.Current.GoToAsync("manage-events");
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Navigation error: {ex.Message}");
+                await ShowErrorAsync($"Unable to open Event Management. {ex.Message}");
             }
         }
 
@@ -165,11 +167,12 @@ namespace CampusGuide.ViewModels.Admin
         {
             try
             {
-                await Shell.Current.GoToAsync("admin/manage-favorites");
+                await Shell.Current.GoToAsync("manage-favorites");
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Navigation error: {ex.Message}");
+                await ShowErrorAsync($"Unable to open Favorites Management. {ex.Message}");
             }
         }
 
@@ -177,13 +180,37 @@ namespace CampusGuide.ViewModels.Admin
         {
             try
             {
+                var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+                if (page != null)
+                {
+                    var confirmed = await page.DisplayAlertAsync(
+                        "Logout",
+                        "Are you sure you want to logout?",
+                        "Yes",
+                        "No");
+
+                    if (!confirmed)
+                        return;
+                }
+
                 await authService.LogoutAsync();
-                await Shell.Current.GoToAsync("login");
+
+                var window = Application.Current?.Windows.FirstOrDefault();
+                if (window != null)
+                    window.Page = new CampusGuide.Views.Auth.LoginPage();
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"Logout error: {ex.Message}");
+                await ShowErrorAsync($"Logout failed. {ex.Message}");
             }
+        }
+
+        private static async Task ShowErrorAsync(string message)
+        {
+            var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+            if (page != null)
+                await page.DisplayAlertAsync("Error", message, "OK");
         }
     }
 }
