@@ -16,6 +16,7 @@ namespace CampusGuide.Services
 
         // Write operations
         Task<bool> AddLocationAsync(LocationModel location);
+        Task<bool> UpdateLocationAsync(LocationModel location);
         Task<bool> AddLocationsAsync(List<LocationModel> locations);
         Task<bool> AddEventsAsync(List<EventItem> events);
         Task<bool> AddNotificationsAsync(List<NotificationItem> notifications);
