@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -16,13 +17,19 @@ namespace CampusGuide.ViewModels.Admin
         private readonly IFirestoreService firestoreService;
 
         [ObservableProperty]
-        bool isAuthorized = false;
+        bool isAuthorized;
 
         [ObservableProperty]
         LocationModel? selectedLocation;
 
         [ObservableProperty]
-        bool isEditMode = false;
+        bool isEditMode;
+
+        [ObservableProperty]
+        bool isCreateMode;
+
+        [ObservableProperty]
+        string formTitle = "Location";
 
         [ObservableProperty]
         string locationName = string.Empty;
@@ -40,11 +47,27 @@ namespace CampusGuide.ViewModels.Admin
         string floor = string.Empty;
 
         [ObservableProperty]
+        string qrCodeId = string.Empty;
+
+        [ObservableProperty]
+        string latitude = string.Empty;
+
+        [ObservableProperty]
+        string longitude = string.Empty;
+
+        [ObservableProperty]
+        bool isVisible = true;
+
+        [ObservableProperty]
         string errorMessage = string.Empty;
 
         public ObservableCollection<LocationModel> Locations { get; } = new();
 
+        public bool IsFormVisible => IsEditMode || IsCreateMode;
+        public bool IsListVisible => !IsFormVisible;
+
         public ICommand LoadLocationsCommand { get; }
+        public ICommand NewLocationCommand { get; }
         public ICommand DeleteLocationCommand { get; }
         public ICommand EditLocationCommand { get; }
         public ICommand SaveLocationCommand { get; }
@@ -56,24 +79,36 @@ namespace CampusGuide.ViewModels.Admin
             firestoreService = ServiceHelper.GetRequiredService<IFirestoreService>();
 
             LoadLocationsCommand = new AsyncRelayCommand(LoadLocationsAsync);
+            NewLocationCommand = new RelayCommand(BeginCreate);
             DeleteLocationCommand = new AsyncRelayCommand<LocationModel>(DeleteLocationAsync);
             EditLocationCommand = new RelayCommand<LocationModel>(EditLocation);
             SaveLocationCommand = new AsyncRelayCommand(SaveLocationAsync);
             CancelEditCommand = new RelayCommand(CancelEdit);
         }
 
-        public async Task InitializeAsync()
+        partial void OnIsEditModeChanged(bool value)
         {
-            await CheckAuthorizationAsync();
-            if (IsAuthorized)
-            {
-                await LoadLocationsAsync();
-            }
+            OnPropertyChanged(nameof(IsFormVisible));
+            OnPropertyChanged(nameof(IsListVisible));
         }
 
-        private async Task CheckAuthorizationAsync()
+        partial void OnIsCreateModeChanged(bool value)
+        {
+            OnPropertyChanged(nameof(IsFormVisible));
+            OnPropertyChanged(nameof(IsListVisible));
+        }
+
+        public async Task InitializeAsync()
         {
             IsAuthorized = await authorizationService.CanManageLocationsAsync();
+
+            if (!IsAuthorized)
+            {
+                ErrorMessage = "You do not have permission to manage locations.";
+                return;
+            }
+
+            await LoadLocationsAsync();
         }
 
         private async Task LoadLocationsAsync()
@@ -83,17 +118,18 @@ namespace CampusGuide.ViewModels.Admin
 
             IsBusy = true;
             ErrorMessage = string.Empty;
+
             try
             {
                 var locations = await firestoreService.GetAllLocationsAsync();
-                Locations.Clear();
-                if (locations != null)
+
+                await MainThread.InvokeOnMainThreadAsync(() =>
                 {
-                    foreach (var location in locations)
-                    {
+                    Locations.Clear();
+
+                    foreach (var location in locations.OrderBy(l => l.Name))
                         Locations.Add(location);
-                    }
-                }
+                });
             }
             catch (Exception ex)
             {
@@ -104,6 +140,14 @@ namespace CampusGuide.ViewModels.Admin
             {
                 IsBusy = false;
             }
+        }
+
+        private void BeginCreate()
+        {
+            ClearForm();
+            IsCreateMode = true;
+            IsEditMode = false;
+            FormTitle = "Add Location";
         }
 
         private void EditLocation(LocationModel? location)
@@ -117,40 +161,120 @@ namespace CampusGuide.ViewModels.Admin
             LocationType = location.Type;
             Building = location.Building;
             Floor = location.Floor;
+            QrCodeId = location.QrCodeId;
+            Latitude = location.Coordinates.Latitude.ToString(CultureInfo.InvariantCulture);
+            Longitude = location.Coordinates.Longitude.ToString(CultureInfo.InvariantCulture);
+            IsVisible = location.IsVisible;
+
+            IsCreateMode = false;
             IsEditMode = true;
+            FormTitle = "Edit Location";
+            ErrorMessage = string.Empty;
         }
 
         private async Task SaveLocationAsync()
         {
-            if (string.IsNullOrWhiteSpace(LocationName))
+            if (!IsAuthorized)
             {
-                ErrorMessage = "Location name is required";
+                ErrorMessage = "You do not have permission to manage locations.";
                 return;
             }
 
-            if (SelectedLocation == null)
+            if (string.IsNullOrWhiteSpace(LocationName))
             {
-                ErrorMessage = "No location selected";
+                ErrorMessage = "Location name is required.";
+                return;
+            }
+
+            if (!TryParseCoordinate(Latitude, out var latitudeValue) ||
+                !TryParseCoordinate(Longitude, out var longitudeValue))
+            {
+                ErrorMessage = "Latitude and longitude must be valid numbers.";
+                return;
+            }
+
+            if (latitudeValue < -90 || latitudeValue > 90)
+            {
+                ErrorMessage = "Latitude must be between -90 and 90.";
+                return;
+            }
+
+            if (longitudeValue < -180 || longitudeValue > 180)
+            {
+                ErrorMessage = "Longitude must be between -180 and 180.";
                 return;
             }
 
             IsBusy = true;
             ErrorMessage = string.Empty;
+
             try
             {
-                // Update location properties
-                SelectedLocation.Name = LocationName;
-                SelectedLocation.Description = LocationDescription;
-                SelectedLocation.Type = LocationType;
-                SelectedLocation.Building = Building;
-                SelectedLocation.Floor = Floor;
+                bool result;
 
-                // Note: The current implementation doesn't have an UpdateLocationAsync method
-                // This would need to be added to IFirestoreService
-                // For now, we'll just update the local collection
-                ErrorMessage = "Location updated (local only - UpdateAsync not yet implemented)";
+                if (IsCreateMode)
+                {
+                    var newLocation = new LocationModel
+                    {
+                        Id = Guid.NewGuid().ToString("N"),
+                        Name = LocationName.Trim(),
+                        Description = LocationDescription.Trim(),
+                        Type = LocationType.Trim(),
+                        Building = Building.Trim(),
+                        Floor = Floor.Trim(),
+                        QrCodeId = QrCodeId.Trim(),
+                        Coordinates = new Coordinates
+                        {
+                            Latitude = latitudeValue,
+                            Longitude = longitudeValue
+                        },
+                        IsVisible = IsVisible
+                    };
 
-                CancelEdit();
+                    result = await firestoreService.AddLocationAsync(newLocation);
+
+                    if (!result)
+                    {
+                        ErrorMessage = "Failed to add location to Firestore.";
+                        return;
+                    }
+
+                    ErrorMessage = "Location added successfully.";
+                }
+                else
+                {
+                    if (SelectedLocation == null)
+                    {
+                        ErrorMessage = "No location selected.";
+                        return;
+                    }
+
+                    SelectedLocation.Name = LocationName.Trim();
+                    SelectedLocation.Description = LocationDescription.Trim();
+                    SelectedLocation.Type = LocationType.Trim();
+                    SelectedLocation.Building = Building.Trim();
+                    SelectedLocation.Floor = Floor.Trim();
+                    SelectedLocation.QrCodeId = QrCodeId.Trim();
+                    SelectedLocation.Coordinates = new Coordinates
+                    {
+                        Latitude = latitudeValue,
+                        Longitude = longitudeValue
+                    };
+                    SelectedLocation.IsVisible = IsVisible;
+
+                    result = await firestoreService.UpdateLocationAsync(SelectedLocation);
+
+                    if (!result)
+                    {
+                        ErrorMessage = "Failed to update location in Firestore.";
+                        return;
+                    }
+
+                    ErrorMessage = "Location updated successfully.";
+                }
+
+                CancelEdit(clearMessage: false);
+                await LoadLocationsAsync();
             }
             catch (Exception ex)
             {
@@ -165,47 +289,64 @@ namespace CampusGuide.ViewModels.Admin
 
         private void CancelEdit()
         {
+            CancelEdit(clearMessage: true);
+        }
+
+        private void CancelEdit(bool clearMessage)
+        {
             IsEditMode = false;
+            IsCreateMode = false;
+            ClearForm();
+
+            if (clearMessage)
+                ErrorMessage = string.Empty;
+        }
+
+        private void ClearForm()
+        {
             SelectedLocation = null;
             LocationName = string.Empty;
             LocationDescription = string.Empty;
             LocationType = string.Empty;
             Building = string.Empty;
             Floor = string.Empty;
-            ErrorMessage = string.Empty;
+            QrCodeId = string.Empty;
+            Latitude = string.Empty;
+            Longitude = string.Empty;
+            IsVisible = true;
         }
 
         private async Task DeleteLocationAsync(LocationModel? location)
         {
-            if (location == null)
+            if (location == null || !IsAuthorized)
                 return;
 
-            // Confirm deletion
-            bool confirmed = await Shell.Current.DisplayAlert(
-                "Delete Location",
-                $"Are you sure you want to delete '{location.Name}'?",
-                "Delete",
-                "Cancel");
+            var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+            var confirmed = page != null &&
+                await page.DisplayAlertAsync(
+                    "Delete Location",
+                    $"Are you sure you want to delete '{location.Name}'?",
+                    "Delete",
+                    "Cancel");
 
             if (!confirmed)
                 return;
 
             IsBusy = true;
             ErrorMessage = string.Empty;
+
             try
             {
                 var result = await firestoreService.DeleteLocationAsync(location.Id);
-                if (result)
+
+                if (!result)
                 {
-                    Locations.Remove(location);
-                    ErrorMessage = "Location deleted successfully";
-                    // Clear error message after 2 seconds
-                    _ = Task.Delay(2000).ContinueWith(_ => ErrorMessage = string.Empty);
+                    ErrorMessage = "Failed to delete location from Firestore.";
+                    return;
                 }
-                else
-                {
-                    ErrorMessage = "Failed to delete location";
-                }
+
+                await MainThread.InvokeOnMainThreadAsync(() => Locations.Remove(location));
+                ErrorMessage = "Location deleted successfully.";
             }
             catch (Exception ex)
             {
@@ -216,6 +357,18 @@ namespace CampusGuide.ViewModels.Admin
             {
                 IsBusy = false;
             }
+        }
+
+        private static bool TryParseCoordinate(string value, out double result)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                result = 0;
+                return true;
+            }
+
+            return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out result) ||
+                   double.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out result);
         }
     }
 }
