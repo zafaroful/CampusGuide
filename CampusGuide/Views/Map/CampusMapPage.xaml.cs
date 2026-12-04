@@ -28,7 +28,7 @@ namespace CampusGuide.Views.Map
         private LocationModel? _navigationDestination;
         private Microsoft.Maui.Devices.Sensors.Location? _currentGpsLocation;
         private Label? _navigationInfoLabel;
-        private Polyline? _activeRoutePolyline;
+        private Microsoft.Maui.Controls.Maps.Polyline? _activeRoutePolyline;
         private int _currentStepIndex;
 
         public string? FocusLocationId
@@ -1195,7 +1195,7 @@ namespace CampusGuide.Views.Map
             if (_activeRoutePolyline != null)
                 _map.MapElements.Remove(_activeRoutePolyline);
 
-            var polyline = new Polyline
+            var polyline = new Microsoft.Maui.Controls.Maps.Polyline
             {
                 StrokeColor = (Color)Application.Current!.Resources["MapPrimary"],
                 StrokeWidth = 8
