@@ -46,6 +46,7 @@ namespace CampusGuide
             builder.Services.AddSingleton<IQRCodeScannerService, ZXingQRCodeScannerService>();
             builder.Services.AddSingleton<IFavoritesService, PreferencesFavoritesService>();
             builder.Services.AddSingleton<INotificationService, NotificationService>();
+            builder.Services.AddSingleton<IRoutingService, GoogleRoutesService>();
             builder.Services.AddSingleton<FirestoreDataSeeder>();
 
             // Register Authentication & Authorization Services
