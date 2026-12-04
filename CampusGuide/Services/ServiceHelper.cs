@@ -14,5 +14,13 @@ namespace CampusGuide.Services
         {
             return ServiceProvider?.GetService<T>();
         }
+
+        public static T GetRequiredService<T>() where T : class
+        {
+            if (ServiceProvider == null)
+                throw new InvalidOperationException("ServiceProvider is not initialized");
+
+            return ServiceProvider.GetRequiredService<T>();
+        }
     }
 }

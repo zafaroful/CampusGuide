@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CampusGuide.Views.Auth.LoginPage"
+             Title="CampusGuide Login"
+             BackgroundColor="{AppThemeBinding Light={StaticResource MapBackground}, Dark={StaticResource SurfaceDark}}"
+             NavigationPage.HasNavigationBar="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20,44,20,28"
+                             Spacing="22">
+
+            <!-- Brand -->
+            <VerticalStackLayout Spacing="10"
+                                 HorizontalOptions="Center">
+
+                <Border WidthRequest="76"
+                        HeightRequest="76"
+                        Padding="14"
+                        StrokeThickness="0"
+                        BackgroundColor="{StaticResource MapPrimary}"
+                        StrokeShape="RoundRectangle 22">
+
+                    <Image Source="appicon.png"
+                           Aspect="AspectFit"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+                </Border>
+
+                <Label Text="CampusGuide"
+                       FontFamily="OpenSansSemibold"
+                       FontSize="34"
+                       TextColor="{StaticResource MapPrimary}"
+                       HorizontalTextAlignment="Center"
+                       SemanticProperties.HeadingLevel="Level1" />
+
+                <Label Text="Campus Navigation System"
+                       FontFamily="OpenSansRegular"
+                       FontSize="14"
+                       TextColor="{AppThemeBinding Light={StaticResource TextSecondary}, Dark={StaticResource TextSecondaryDark}}"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+
+            <!-- Login / Register Card -->
+            <Border BackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}"
+                    Stroke="{AppThemeBinding Light={StaticResource MapBorder}, Dark={StaticResource BorderDark}}"
+                    StrokeThickness="1"
+                    Padding="22"
+                    StrokeShape="RoundRectangle 16">
+
+                <VerticalStackLayout Spacing="16"
+                                     x:Name="FormContainer">
+
+                    <Label x:Name="ModeLabel"
+                           FontFamily="OpenSansSemibold"
+                           FontSize="20"
+                           TextColor="{AppThemeBinding Light={StaticResource MapTextPrimary}, Dark={StaticResource TextPrimaryDark}}"
+                           HorizontalTextAlignment="Center" />
+
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="Email"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="13"
+                               TextColor="{AppThemeBinding Light={StaticResource MapTextPrimary}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <Entry x:Name="EmailEntry"
+                               Text="{Binding Email}"
+                               Placeholder="Enter your email"
+                               Keyboard="Email"
+                               FontFamily="OpenSansRegular"
+                               FontSize="14"
+                               TextColor="{AppThemeBinding Light={StaticResource MapTextPrimary}, Dark={StaticResource TextPrimaryDark}}"
+                               PlaceholderColor="{AppThemeBinding Light={StaticResource MapTextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="5"
+                                         x:Name="NameContainer"
+                                         IsVisible="False">
+
+                        <Label Text="Full Name"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="13"
+                               TextColor="{AppThemeBinding Light={StaticResource MapTextPrimary}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <Entry x:Name="NameEntry"
+                               Text="{Binding FullName}"
+                               Placeholder="Enter your full name"
+                               FontFamily="OpenSansRegular"
+                               FontSize="14"
+                               TextColor="{AppThemeBinding Light={StaticResource MapTextPrimary}, Dark={StaticResource TextPrimaryDark}}"
+                               PlaceholderColor="{AppThemeBinding Light={StaticResource MapTextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="5">
+                        <Label Text="Password"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="13"
+                               TextColor="{AppThemeBinding Light={StaticResource MapTextPrimary}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <Entry x:Name="PasswordEntry"
+                               Text="{Binding Password}"
+                               Placeholder="Enter your password"
+                               IsPassword="True"
+                               FontFamily="OpenSansRegular"
+                               FontSize="14"
+                               TextColor="{AppThemeBinding Light={StaticResource MapTextPrimary}, Dark={StaticResource TextPrimaryDark}}"
+                               PlaceholderColor="{AppThemeBinding Light={StaticResource MapTextSecondary}, Dark={StaticResource TextSecondaryDark}}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="5"
+                                         x:Name="RoleContainer"
+                                         IsVisible="False">
+
+                        <Label Text="User Type"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="13"
+                               TextColor="{AppThemeBinding Light={StaticResource MapTextPrimary}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <Picker x:Name="RolePicker"
+                                SelectedItem="{Binding SelectedRole}"
+                                Title="Select user type"
+                                FontFamily="OpenSansRegular"
+                                FontSize="14">
+                            <Picker.ItemsSource>
+                                <x:Array Type="{x:Type x:String}">
+                                    <x:String>student</x:String>
+                                    <x:String>lecturer</x:String>
+                                    <x:String>visitor</x:String>
+                                </x:Array>
+                            </Picker.ItemsSource>
+                        </Picker>
+                    </VerticalStackLayout>
+
+                    <Label x:Name="ErrorLabel"
+                           Text="{Binding ErrorMessage}"
+                           TextColor="{StaticResource Error}"
+                           FontFamily="OpenSansRegular"
+                           FontSize="12"
+                           IsVisible="{Binding ErrorMessage, Converter={StaticResource NotNullOrEmptyConverter}}"
+                           LineBreakMode="WordWrap" />
+
+                    <Button x:Name="ActionButton"
+                            Command="{Binding LoginCommand}"
+                            CornerRadius="10"
+                            FontFamily="OpenSansSemibold"
+                            FontSize="16"
+                            Padding="16,13"
+                            BackgroundColor="{StaticResource MapPrimary}"
+                            TextColor="White"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource NegativeConverter}}" />
+
+                    <Button x:Name="ToggleButton"
+                            Command="{Binding ToggleModeCommand}"
+                            BackgroundColor="Transparent"
+                            TextColor="{StaticResource MapPrimary}"
+                            FontFamily="OpenSansRegular"
+                            FontSize="14"
+                            Padding="0,8" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               Color="{StaticResource MapPrimary}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

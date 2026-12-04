@@ -23,6 +23,13 @@ namespace CampusGuide.Views.Map
         private Label? _selectionSummaryLabel;
         private string? _focusLocationId;
         private readonly List<(string Type, CategoryChip Chip)> _filterChips = new();
+        private readonly IRoutingService? _routingService;
+        private CancellationTokenSource? _navigationCts;
+        private LocationModel? _navigationDestination;
+        private Microsoft.Maui.Devices.Sensors.Location? _currentGpsLocation;
+        private Label? _navigationInfoLabel;
+        private Microsoft.Maui.Controls.Maps.Polyline? _activeRoutePolyline;
+        private int _currentStepIndex;
 
         public string? FocusLocationId
         {
@@ -37,6 +44,7 @@ namespace CampusGuide.Views.Map
             try
             {
                 _viewModel = ServiceHelper.GetService<CampusMapViewModel>();
+                _routingService = ServiceHelper.GetService<IRoutingService>();
 
                 if (_viewModel == null)
                 {
@@ -447,15 +455,16 @@ namespace CampusGuide.Views.Map
 
 
             // Info label
-            var infoLabel = new Label
+            _navigationInfoLabel = new Label
             {
-                Text = "Tap any pin to view location details",
+                Text = "Tap a pin to view details or start walking navigation",
                 FontSize = 12,
-                TextColor = Colors.Gray,
+                TextColor = (Color)Application.Current!.Resources["MapTextSecondary"],
                 Margin = new Thickness(15, 10),
-                HorizontalTextAlignment = TextAlignment.Center
+                HorizontalTextAlignment = TextAlignment.Center,
+                LineBreakMode = LineBreakMode.WordWrap
             };
-            mainLayout.Add(infoLabel, 0, 3);
+            mainLayout.Add(_navigationInfoLabel, 0, 3);
 
             Content = mainLayout;
                 Debug.WriteLine("InitializeMap() completed successfully");
@@ -748,15 +757,31 @@ namespace CampusGuide.Views.Map
                 Debug.WriteLine("RefreshMapPins: No pins or clusters available");
             }
 
+            AddOrRefreshCurrentLocationPin();
             Debug.WriteLine($"Map refreshed with {_map.Pins.Count} visible pins/clusters");
         }
 
-        private void OnPinTapped(MapPin mapPin)
+        private async void OnPinTapped(MapPin mapPin)
         {
             Debug.WriteLine($"*** OnPinTapped CALLED *** Pin tapped: {mapPin.Title} (ID: {mapPin.LocationId})");
 
-            // Navigate to location details
-            NavigateToLocation(mapPin.LocationId);
+            var action = await DisplayActionSheetAsync(
+                mapPin.Title,
+                "Cancel",
+                null,
+                "Navigate Here",
+                "View Details");
+
+            if (action == "Navigate Here")
+            {
+                var destination = _viewModel?.Locations.FirstOrDefault(l => l.Id == mapPin.LocationId);
+                if (destination != null)
+                    await StartNavigationAsync(destination);
+                return;
+            }
+
+            if (action == "View Details")
+                NavigateToLocation(mapPin.LocationId);
         }
 
         private void OnClusterTapped(ClusterPin cluster)
@@ -914,22 +939,30 @@ namespace CampusGuide.Views.Map
             }
         }
 
-        private void OnCenterMapClicked(object? sender, EventArgs e)
+        private async void OnCenterMapClicked(object? sender, EventArgs e)
         {
             if (_map == null) return;
 
             try
             {
-                var centerLocation = new Microsoft.Maui.Devices.Sensors.Location(3.1391, 101.6871);
+                var location = await GetCurrentGpsLocationAsync();
+                if (location == null)
+                    return;
+
+                _currentGpsLocation = location;
+                AddOrRefreshCurrentLocationPin();
+
                 _map.MoveToRegion(MapSpan.FromCenterAndRadius(
-                    centerLocation,
-                    Distance.FromMiles(0.5)
-                ));
-                Debug.WriteLine("Map centered on campus");
+                    location,
+                    Distance.FromMeters(250)));
+
+                if (_navigationInfoLabel != null && _navigationDestination == null)
+                    _navigationInfoLabel.Text = $"Current GPS: {location.Latitude:F6}, {location.Longitude:F6}";
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Center map error: {ex.Message}");
+                Debug.WriteLine($"Current location error: {ex.Message}");
+                await DisplayAlertAsync("Location Error", ex.Message, "OK");
             }
         }
 
@@ -1054,11 +1087,282 @@ namespace CampusGuide.Views.Map
             base.OnDisappearing();
             Debug.WriteLine("*** CampusMapPage DISAPPEARED ***");
 
-            // Unsubscribe to prevent memory leaks
+            StopNavigation();
+
             if (_viewModel != null)
             {
                 _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
             }
+        }
+
+        private async Task<Microsoft.Maui.Devices.Sensors.Location?> GetCurrentGpsLocationAsync()
+        {
+            var permission = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
+            if (permission != PermissionStatus.Granted)
+                permission = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+
+            if (permission != PermissionStatus.Granted)
+            {
+                await DisplayAlertAsync(
+                    "Location Permission Required",
+                    "CampusGuide needs your location to provide real-time walking navigation.",
+                    "OK");
+                return null;
+            }
+
+            var request = new GeolocationRequest(
+                GeolocationAccuracy.Best,
+                TimeSpan.FromSeconds(10));
+
+            return await Geolocation.Default.GetLocationAsync(request);
+        }
+
+        private async Task StartNavigationAsync(LocationModel destination)
+        {
+            if (_map == null || _routingService == null)
+            {
+                await DisplayAlertAsync("Navigation Unavailable", "Routing service is not available.", "OK");
+                return;
+            }
+
+            if (destination.Coordinates == null ||
+                (destination.Coordinates.Latitude == 0 && destination.Coordinates.Longitude == 0))
+            {
+                await DisplayAlertAsync("Invalid Destination", "This location does not have valid map coordinates.", "OK");
+                return;
+            }
+
+            StopNavigation();
+
+            var current = await GetCurrentGpsLocationAsync();
+            if (current == null)
+                return;
+
+            _navigationDestination = destination;
+            _currentGpsLocation = current;
+            _currentStepIndex = 0;
+
+            try
+            {
+                await CalculateAndDisplayRouteAsync(current, destination);
+
+                _navigationCts = new CancellationTokenSource();
+                _ = MonitorNavigationAsync(_navigationCts.Token);
+            }
+            catch (Exception ex)
+            {
+                StopNavigation();
+                Debug.WriteLine($"Navigation start error: {ex}");
+                await DisplayAlertAsync(
+                    "Route Error",
+                    $"Could not calculate a walking route. {ex.Message}",
+                    "OK");
+            }
+        }
+
+        private async Task CalculateAndDisplayRouteAsync(
+            Microsoft.Maui.Devices.Sensors.Location origin,
+            LocationModel destination)
+        {
+            if (_routingService == null || _map == null)
+                return;
+
+            var route = await _routingService.GetWalkingRouteAsync(
+                new Coordinates
+                {
+                    Latitude = origin.Latitude,
+                    Longitude = origin.Longitude
+                },
+                destination.Coordinates);
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                DrawRoute(route);
+                AddOrRefreshCurrentLocationPin();
+
+                if (route.PolylinePoints.Count > 0)
+                    ZoomToRoute(route.PolylinePoints);
+
+                UpdateNavigationInstruction(route);
+            });
+        }
+
+        private void DrawRoute(NavigationRoute route)
+        {
+            if (_map == null)
+                return;
+
+            if (_activeRoutePolyline != null)
+                _map.MapElements.Remove(_activeRoutePolyline);
+
+            var polyline = new Microsoft.Maui.Controls.Maps.Polyline
+            {
+                StrokeColor = (Color)Application.Current!.Resources["MapPrimary"],
+                StrokeWidth = 8
+            };
+
+            foreach (var point in route.PolylinePoints)
+            {
+                polyline.Geopath.Add(
+                    new Microsoft.Maui.Devices.Sensors.Location(
+                        point.Latitude,
+                        point.Longitude));
+            }
+
+            _activeRoutePolyline = polyline;
+            _map.MapElements.Add(polyline);
+        }
+
+        private void UpdateNavigationInstruction(NavigationRoute route)
+        {
+            if (_navigationInfoLabel == null || _navigationDestination == null)
+                return;
+
+            var etaMinutes = Math.Max(1, (int)Math.Ceiling(route.Duration.TotalMinutes));
+            var distanceText = route.DistanceMeters >= 1000
+                ? $"{route.DistanceMeters / 1000.0:0.0} km"
+                : $"{route.DistanceMeters} m";
+
+            if (route.Steps.Count == 0)
+            {
+                _navigationInfoLabel.Text =
+                    $"Walking to {_navigationDestination.Name} • {distanceText} • about {etaMinutes} min";
+                return;
+            }
+
+            _currentStepIndex = Math.Clamp(_currentStepIndex, 0, route.Steps.Count - 1);
+            var step = route.Steps[_currentStepIndex];
+
+            _navigationInfoLabel.Text =
+                $"Walking to {_navigationDestination.Name} • {distanceText} • about {etaMinutes} min\n" +
+                $"Next: {step.Instruction} ({step.DistanceText})";
+        }
+
+        private async Task MonitorNavigationAsync(CancellationToken cancellationToken)
+        {
+            if (_navigationDestination == null)
+                return;
+
+            var lastRouteOrigin = _currentGpsLocation;
+
+            try
+            {
+                using var timer = new PeriodicTimer(TimeSpan.FromSeconds(8));
+
+                while (await timer.WaitForNextTickAsync(cancellationToken))
+                {
+                    var current = await GetCurrentGpsLocationAsync();
+                    if (current == null || _navigationDestination == null)
+                        continue;
+
+                    _currentGpsLocation = current;
+
+                    MainThread.BeginInvokeOnMainThread(AddOrRefreshCurrentLocationPin);
+
+                    var remaining = Microsoft.Maui.Devices.Sensors.Location.CalculateDistance(
+                        current,
+                        new Microsoft.Maui.Devices.Sensors.Location(
+                            _navigationDestination.Coordinates.Latitude,
+                            _navigationDestination.Coordinates.Longitude),
+                        DistanceUnits.Kilometers) * 1000;
+
+                    if (remaining <= 20)
+                    {
+                        MainThread.BeginInvokeOnMainThread(async () =>
+                        {
+                            StopNavigation();
+                            if (_navigationInfoLabel != null)
+                                _navigationInfoLabel.Text = $"You have arrived at {_navigationDestination?.Name}.";
+                            await DisplayAlertAsync("Arrived", $"You have arrived at {_navigationDestination?.Name}.", "OK");
+                        });
+                        return;
+                    }
+
+                    if (lastRouteOrigin == null)
+                    {
+                        lastRouteOrigin = current;
+                        continue;
+                    }
+
+                    var movedMeters = Microsoft.Maui.Devices.Sensors.Location.CalculateDistance(
+                        lastRouteOrigin,
+                        current,
+                        DistanceUnits.Kilometers) * 1000;
+
+                    // Recalculate after meaningful movement to keep directions current
+                    // without calling the routing API on every GPS sample.
+                    if (movedMeters >= 25)
+                    {
+                        await CalculateAndDisplayRouteAsync(current, _navigationDestination);
+                        lastRouteOrigin = current;
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected when navigation stops or page closes.
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Navigation monitoring error: {ex}");
+            }
+        }
+
+        private void AddOrRefreshCurrentLocationPin()
+        {
+            if (_map == null || _currentGpsLocation == null)
+                return;
+
+            var existing = _map.Pins.FirstOrDefault(p => p.Label == "You are here");
+            if (existing != null)
+                _map.Pins.Remove(existing);
+
+            _map.Pins.Add(new Pin
+            {
+                Label = "You are here",
+                Address = "Live GPS location",
+                Location = _currentGpsLocation
+            });
+        }
+
+        private void ZoomToRoute(List<Coordinates> points)
+        {
+            if (_map == null || points.Count == 0)
+                return;
+
+            var minLat = points.Min(p => p.Latitude);
+            var maxLat = points.Max(p => p.Latitude);
+            var minLng = points.Min(p => p.Longitude);
+            var maxLng = points.Max(p => p.Longitude);
+
+            var center = new Microsoft.Maui.Devices.Sensors.Location(
+                (minLat + maxLat) / 2,
+                (minLng + maxLng) / 2);
+
+            var northWest = new Microsoft.Maui.Devices.Sensors.Location(maxLat, minLng);
+            var southEast = new Microsoft.Maui.Devices.Sensors.Location(minLat, maxLng);
+            var diagonalKm = Microsoft.Maui.Devices.Sensors.Location.CalculateDistance(
+                northWest,
+                southEast,
+                DistanceUnits.Kilometers);
+
+            _map.MoveToRegion(MapSpan.FromCenterAndRadius(
+                center,
+                Distance.FromKilometers(Math.Max(0.15, diagonalKm * 0.65))));
+        }
+
+        private void StopNavigation()
+        {
+            _navigationCts?.Cancel();
+            _navigationCts?.Dispose();
+            _navigationCts = null;
+            _navigationDestination = null;
+            _currentStepIndex = 0;
+
+            if (_map != null && _activeRoutePolyline != null)
+                _map.MapElements.Remove(_activeRoutePolyline);
+
+            _activeRoutePolyline = null;
         }
     }
 }

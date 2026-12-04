@@ -1,5 +1,6 @@
 ﻿using Microsoft.Maui.Controls;
 using CampusGuide.Services;
+using CampusGuide.Views.Auth;
 
 namespace CampusGuide
 {
@@ -15,8 +16,11 @@ namespace CampusGuide
             System.Diagnostics.Debug.WriteLine("=== CampusGuide CreateWindow called ===");
             try
             {
-                var window = new Window(new AppShell());
-                System.Diagnostics.Debug.WriteLine("✓ Window and AppShell created");
+                // Check if user is authenticated
+                Page rootPage = CheckAuthenticationStatus();
+
+                var window = new Window(rootPage);
+                System.Diagnostics.Debug.WriteLine("✓ Window created");
                 return window;
             }
             catch (Exception ex)
@@ -24,6 +28,26 @@ namespace CampusGuide
                 System.Diagnostics.Debug.WriteLine($"✗ CreateWindow failed: {ex.GetType().Name}: {ex.Message}");
                 System.Diagnostics.Debug.WriteLine($"  StackTrace: {ex.StackTrace}");
                 throw;
+            }
+        }
+
+        private Page CheckAuthenticationStatus()
+        {
+            try
+            {
+                // Try to load saved tokens and check if user is still authenticated
+                // For now, show login page initially - will be handled by authentication service
+                // In a later implementation, we can restore tokens from secure storage
+                System.Diagnostics.Debug.WriteLine("Checking authentication status...");
+
+                // Default to login page - users can skip if returning user
+                return new LoginPage();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error checking authentication: {ex.Message}");
+                // If there's an error, show login page
+                return new LoginPage();
             }
         }
 

@@ -70,6 +70,28 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Border BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1F22}"
+                    Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#3A3D42}"
+                    StrokeThickness="1"
+                    Padding="16"
+                    StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Developer"
+                           Style="{StaticResource SectionTitleLabel}"
+                           SemanticProperties.HeadingLevel="Level2"/>
+                    <Label Text="Zarul Fadzrul Ridzwan"
+                           Style="{StaticResource BodyLabel}"
+                           FontAttributes="Bold"/>
+                    <Label Text="Bachelor of Software Engineering"
+                           Style="{StaticResource CaptionLabel}"/>
+                    <Label Text="Universiti Tenaga Nasional (UNITEN)"
+                           Style="{StaticResource CaptionLabel}"/>
+                    <Label Text="Project: CampusGuide – Smart Campus Navigation &amp; Assistance App"
+                           Style="{StaticResource CaptionLabel}"
+                           LineBreakMode="WordWrap"/>
+                </VerticalStackLayout>
+            </Border>
+
             <VerticalStackLayout Spacing="10">
                 <Label Text="Resources"
                        Style="{StaticResource SectionTitleLabel}"

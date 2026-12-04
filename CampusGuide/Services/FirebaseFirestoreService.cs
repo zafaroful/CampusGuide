@@ -278,6 +278,7 @@ namespace CampusGuide.Services
             ["coordinates"] = CoordinatesValue(location.Coordinates),
             ["images"] = ArrayValue(location.Images ?? new List<string>()),
             ["tags"] = ArrayValue(location.Tags ?? new List<string>()),
+            ["isVisible"] = BoolValue(location.IsVisible),
         };
 
         static JsonObject EventFields(EventItem eventItem) => new()
@@ -361,6 +362,7 @@ namespace CampusGuide.Services
                 Coordinates = GetCoordinates(fields) ?? new Coordinates(),
                 Images = GetStringArray(fields, "images"),
                 Tags = GetStringArray(fields, "tags"),
+                IsVisible = fields?["isVisible"] == null ? true : GetBool(fields, "isVisible"),
             };
         }
 
@@ -440,12 +442,26 @@ namespace CampusGuide.Services
             }
         }
 
+        public async Task<List<EventItem>> GetAllEventsAsync()
+        {
+            try
+            {
+                var documents = await QueryCollectionAsync(EventsCollection).ConfigureAwait(false);
+                return documents.Select(MapEvent).OrderBy(e => e.StartTime).ToList();
+            }
+            catch (Exception ex)
+            {
+                LogError($"GetAllEventsAsync exception: {ex.Message}");
+                return new List<EventItem>();
+            }
+        }
+
         public async Task<List<EventItem>> GetUpcomingEventsAsync()
         {
             try
             {
                 var documents = await QueryCollectionAsync(EventsCollection, PublishedFilter()).ConfigureAwait(false);
-                return documents.Select(MapEvent).ToList();
+                return documents.Select(MapEvent).OrderBy(e => e.StartTime).ToList();
             }
             catch (Exception ex)
             {
@@ -489,6 +505,27 @@ namespace CampusGuide.Services
             }
         }
 
+        public async Task<bool> UpdateLocationAsync(LocationModel location)
+        {
+            try
+            {
+                if (location == null || string.IsNullOrWhiteSpace(location.Id))
+                {
+                    LogError("Cannot update location with null or empty ID");
+                    return false;
+                }
+
+                await SetDocumentAsync(LocationsCollection, location.Id, LocationFields(location)).ConfigureAwait(false);
+                LogDebug($"Location '{location.Name}' (ID: {location.Id}) updated successfully");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogError($"UpdateLocationAsync exception: {ex.Message}");
+                return false;
+            }
+        }
+
         public async Task<bool> AddLocationsAsync(List<LocationModel> locations)
         {
             try
@@ -507,6 +544,48 @@ namespace CampusGuide.Services
             catch (Exception ex)
             {
                 LogError($"AddLocationsAsync exception: {ex.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> AddEventAsync(EventItem eventItem)
+        {
+            try
+            {
+                if (eventItem == null || string.IsNullOrWhiteSpace(eventItem.Id))
+                {
+                    LogError("Cannot add event with null or empty ID");
+                    return false;
+                }
+
+                await SetDocumentAsync(EventsCollection, eventItem.Id, EventFields(eventItem)).ConfigureAwait(false);
+                LogDebug($"Event '{eventItem.Title}' (ID: {eventItem.Id}) added successfully");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogError($"AddEventAsync exception: {ex.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> UpdateEventAsync(EventItem eventItem)
+        {
+            try
+            {
+                if (eventItem == null || string.IsNullOrWhiteSpace(eventItem.Id))
+                {
+                    LogError("Cannot update event with null or empty ID");
+                    return false;
+                }
+
+                await SetDocumentAsync(EventsCollection, eventItem.Id, EventFields(eventItem)).ConfigureAwait(false);
+                LogDebug($"Event '{eventItem.Title}' (ID: {eventItem.Id}) updated successfully");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogError($"UpdateEventAsync exception: {ex.Message}");
                 return false;
             }
         }
@@ -572,6 +651,27 @@ namespace CampusGuide.Services
             catch (Exception ex)
             {
                 LogError($"DeleteLocationAsync exception: {ex.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> DeleteEventAsync(string id)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    LogError("Cannot delete event with null or empty ID");
+                    return false;
+                }
+
+                await SendAsync(HttpMethod.Delete, $"{EventsCollection}/{Uri.EscapeDataString(id)}").ConfigureAwait(false);
+                LogDebug($"Event '{id}' deleted successfully");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogError($"DeleteEventAsync exception: {ex.Message}");
                 return false;
             }
         }
